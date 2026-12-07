@@ -5,22 +5,28 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:conv="using:ZapretFK.Converters"
     mc:Ignorable="d"
     NavigationCacheMode="Enabled"
     Background="Transparent">
 
+    <Page.Resources>
+        <conv:PingLevelToBrushConverter x:Key="PingLevelToBrushConverter" />
+        <conv:SeverityToBrushConverter x:Key="SeverityToBrushConverter" />
+    </Page.Resources>
+
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <Grid Padding="18,10,18,14" MaxWidth="1040" HorizontalAlignment="Stretch">
+        <Grid Padding="18,10,18,12" MaxWidth="1040" HorizontalAlignment="Stretch">
 
             <!-- Single Clean Card Matching User's Reference Screenshot -->
-            <Border Style="{StaticResource FluentSurfaceCardStyle}" Padding="20,18" VerticalAlignment="Top">
-                <StackPanel Spacing="14">
+            <Border Style="{StaticResource FluentSurfaceCardStyle}" Padding="18,15" VerticalAlignment="Top">
+                <StackPanel Spacing="12">
 
                     <!-- 1. Header Row: Title + Settings Button -->
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="1">
-                            <TextBlock Text="Telegram-прокси" FontSize="15.5" FontWeight="SemiBold" />
-                            <TextBlock Text="Встроенный клиентский MTProto WebSocket прокси"
+                            <TextBlock Text="{x:Bind ViewModel.LTgHeaderTitle, Mode=OneWay}" FontSize="15.5" FontWeight="SemiBold" />
+                            <TextBlock Text="{x:Bind ViewModel.LTgHeaderSubtitle, Mode=OneWay}"
                                        FontSize="12"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
@@ -29,7 +35,7 @@
                                 Height="32"
                                 Padding="16,0"
                                 CornerRadius="5"
-                                Content="Настройки"
+                                Content="{x:Bind ViewModel.LTgSettingsBtn, Mode=OneWay}"
                                 FontSize="12.5"
                                 FontWeight="SemiBold"
                                 VerticalAlignment="Center"
@@ -37,16 +43,22 @@
                     </Grid>
 
                     <!-- 2. Subtitle Description -->
-                    <TextBlock Text="Встроенный MTProto-прокси: Telegram Desktop подключается к 127.0.0.1, а трафик идёт через WebSocket к серверам Telegram."
+                    <TextBlock Text="{x:Bind ViewModel.LTgDescription, Mode=OneWay}"
                                FontSize="12.5"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                TextWrapping="Wrap" />
+
+                    <!-- Feedback Banner for Start / Copy / Error -->
+                    <InfoBar IsOpen="{x:Bind ViewModel.IsTgBannerOpen, Mode=TwoWay}"
+                             Severity="{x:Bind ViewModel.TgBannerSeverity, Mode=OneWay}"
+                             Message="{x:Bind ViewModel.TgBannerMessage, Mode=OneWay}"
+                             IsClosable="True" />
 
                     <!-- 3. 4 Telemetry KPI Tiles -->
                     <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="10">
                         <Border Grid.Column="0" Style="{StaticResource FluentNestedTileStyle}" Padding="14,10">
                             <StackPanel Spacing="6">
-                                <TextBlock Text="Служба" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Text="{x:Bind ViewModel.LTgTileService, Mode=OneWay}" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <Border HorizontalAlignment="Left" CornerRadius="12" Padding="9,3"
                                         Background="{ThemeResource StatusBadgeSuccessBgBrush}"
                                         BorderBrush="{ThemeResource StatusBadgeSuccessBorderBrush}"
@@ -76,7 +88,7 @@
 
                         <Border Grid.Column="1" Style="{StaticResource FluentNestedTileStyle}" Padding="14,10">
                             <StackPanel Spacing="6">
-                                <TextBlock Text="Адрес и порт" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Text="{x:Bind ViewModel.LTgTileAddress, Mode=OneWay}" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <TextBlock Text="{x:Bind ViewModel.TgProxyAddressText, Mode=OneWay}"
                                            FontSize="13.5" FontWeight="SemiBold"
                                            FontFamily="{StaticResource AppMonospaceFont}" />
@@ -85,7 +97,7 @@
 
                         <Border Grid.Column="2" Style="{StaticResource FluentNestedTileStyle}" Padding="14,10">
                             <StackPanel Spacing="6">
-                                <TextBlock Text="Соединения" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Text="{x:Bind ViewModel.LTgTileConnections, Mode=OneWay}" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <TextBlock Text="{x:Bind ViewModel.TgProxyConnectionsText, Mode=OneWay}"
                                            FontSize="13.5" FontWeight="SemiBold" />
                             </StackPanel>
@@ -93,7 +105,7 @@
 
                         <Border Grid.Column="3" Style="{StaticResource FluentNestedTileStyle}" Padding="14,10">
                             <StackPanel Spacing="6">
-                                <TextBlock Text="Трафик сессии" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Text="{x:Bind ViewModel.LTgTileTraffic, Mode=OneWay}" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <TextBlock Text="{x:Bind ViewModel.TgProxyTrafficText, Mode=OneWay}"
                                            FontSize="13.5" FontWeight="SemiBold" />
                             </StackPanel>
@@ -103,7 +115,7 @@
                     <!-- 4. Full-Width Quick Connection Link Tile -->
                     <Border Style="{StaticResource FluentNestedTileStyle}" Padding="14,12">
                         <StackPanel Spacing="8">
-                            <TextBlock Text="Ссылка быстрого подключения в Telegram:"
+                            <TextBlock Text="{x:Bind ViewModel.LTgQuickLinkLabel, Mode=OneWay}"
                                        FontSize="12"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             <Border Height="36"
@@ -126,7 +138,7 @@
                     <!-- 5. 5 Equal-Width Action Buttons Row -->
                     <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="8">
                         <Button Grid.Column="0"
-                                Content="Запустить"
+                                Content="{x:Bind ViewModel.LTgStartBtn, Mode=OneWay}"
                                 Height="34"
                                 CornerRadius="5"
                                 FontSize="12.5"
@@ -136,25 +148,26 @@
                                 IsEnabled="{x:Bind ViewModel.CanStartTgProxy, Mode=OneWay}" />
 
                         <Button Grid.Column="1"
-                                Content="Остановить"
+                                Content="{x:Bind ViewModel.LTgStopBtn, Mode=OneWay}"
                                 Style="{StaticResource Win11StopButtonStyle}"
                                 Height="34"
                                 FontSize="12.5"
                                 HorizontalAlignment="Stretch"
                                 Command="{x:Bind ViewModel.StopTgProxyCommand}"
-                                IsEnabled="{x:Bind ViewModel.IsTgProxyRunning, Mode=OneWay}" />
+                                IsEnabled="{x:Bind ViewModel.CanStopTgProxy, Mode=OneWay}" />
 
                         <Button Grid.Column="2"
-                                Content="Перезапустить"
+                                Content="{x:Bind ViewModel.LTgRestartBtn, Mode=OneWay}"
                                 Height="34"
                                 CornerRadius="5"
                                 FontSize="12.5"
                                 FontWeight="SemiBold"
                                 HorizontalAlignment="Stretch"
-                                Command="{x:Bind ViewModel.RestartTgProxyCommand}" />
+                                Command="{x:Bind ViewModel.RestartTgProxyCommand}"
+                                IsEnabled="{x:Bind ViewModel.CanRestartTgProxy, Mode=OneWay}" />
 
                         <Button Grid.Column="3"
-                                Content="Скопировать ссылку"
+                                Content="{x:Bind ViewModel.LTgCopyLinkBtn, Mode=OneWay}"
                                 Height="34"
                                 CornerRadius="5"
                                 FontSize="12.5"
@@ -164,7 +177,7 @@
 
                         <Button Grid.Column="4"
                                 Style="{StaticResource ToolbarButtonStyle}"
-                                Content="Открыть в Telegram"
+                                Content="{x:Bind ViewModel.LTgOpenTelegramBtn, Mode=OneWay}"
                                 Height="34"
                                 FontSize="12.5"
                                 FontWeight="SemiBold"
@@ -177,41 +190,131 @@
                     <!-- Subtle Divider -->
                     <Border Height="1" Background="{ThemeResource FluentCardBorderBrush}" Margin="0,2" />
 
-                    <!-- 6. 3 Clean Benefit Info Cards -->
-                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
-                        <Border Grid.Column="0" Style="{StaticResource FluentNestedTileStyle}" Padding="14,12">
-                            <StackPanel Spacing="7">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <FontIcon Glyph="&#xEA18;" FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                                              FontSize="15" Foreground="{ThemeResource AccentBlueBrush}" VerticalAlignment="Center" />
-                                    <TextBlock Text="Обход ограничений" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <!-- 6. 2 Balanced Bottom Cards: Live Telegram DC/WS Link & Quick Options (Zero Page Scroll) -->
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+
+                        <!-- Col 0: Live DC Ping, WS Gateway Status & Route Summary -->
+                        <Border Grid.Column="0" Style="{StaticResource FluentNestedTileStyle}" Padding="14,11">
+                            <StackPanel Spacing="8">
+                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,1">
+                                    <FontIcon Glyph="&#xE9D9;" FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                              FontSize="14.5" Foreground="{ThemeResource AccentBlueBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{x:Bind ViewModel.LTgConnCardTitle, Mode=OneWay}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
                                 </StackPanel>
-                                <TextBlock Text="Трафик маскируется под TLS WebSocket, стабильно пропуская медиа и звонки без блокировок РКН."
-                                           FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Height="24">
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Bind ViewModel.LTgDcLabel, Mode=OneWay}" FontSize="12.5"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                   TextLineBounds="Tight" VerticalAlignment="Bottom" />
+                                        <TextBlock Text="{x:Bind ViewModel.TgDcEndpoint, Mode=OneWay}" FontSize="11.5"
+                                                   FontFamily="{StaticResource AppMonospaceFont}"
+                                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                   TextLineBounds="Tight" VerticalAlignment="Bottom"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Style="{StaticResource StatusPillBorderStyle}" Padding="9,2"
+                                            Background="{x:Bind ViewModel.TgDcPingMs, Mode=OneWay, Converter={StaticResource PingLevelToBrushConverter}, ConverterParameter=bg}"
+                                            BorderBrush="{x:Bind ViewModel.TgDcPingMs, Mode=OneWay, Converter={StaticResource PingLevelToBrushConverter}, ConverterParameter=border}">
+                                        <TextBlock Text="{x:Bind ViewModel.TgDcPingText, Mode=OneWay}" FontSize="11" FontWeight="SemiBold"
+                                                   Foreground="{x:Bind ViewModel.TgDcPingMs, Mode=OneWay, Converter={StaticResource PingLevelToBrushConverter}, ConverterParameter=fg}" />
+                                    </Border>
+                                </Grid>
+
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Height="24">
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Bind ViewModel.LTgWsLabel, Mode=OneWay}" FontSize="12.5"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                   TextLineBounds="Tight" VerticalAlignment="Bottom" />
+                                        <TextBlock Text="{x:Bind ViewModel.TgWsHostLabel, Mode=OneWay}" FontSize="11.5"
+                                                   FontFamily="{StaticResource AppMonospaceFont}"
+                                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                   TextLineBounds="Tight" VerticalAlignment="Bottom"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Style="{StaticResource StatusPillBorderStyle}" Padding="9,2"
+                                            Background="{x:Bind ViewModel.TgWsSeverity, Mode=OneWay, Converter={StaticResource SeverityToBrushConverter}, ConverterParameter=bg}"
+                                            BorderBrush="{x:Bind ViewModel.TgWsSeverity, Mode=OneWay, Converter={StaticResource SeverityToBrushConverter}, ConverterParameter=border}">
+                                        <TextBlock Text="{x:Bind ViewModel.TgWsStatusText, Mode=OneWay}" FontSize="11" FontWeight="SemiBold"
+                                                   Foreground="{x:Bind ViewModel.TgWsSeverity, Mode=OneWay, Converter={StaticResource SeverityToBrushConverter}, ConverterParameter=fg}" />
+                                    </Border>
+                                </Grid>
+
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Height="24">
+                                    <TextBlock Grid.Column="0" Text="{x:Bind ViewModel.LTgRouteLabel, Mode=OneWay}" FontSize="12.5"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                               TextLineBounds="Tight" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="{x:Bind ViewModel.TgRouteValueText, Mode=OneWay}"
+                                               FontSize="12"
+                                               Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                               TextLineBounds="Tight"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" />
+                                </Grid>
                             </StackPanel>
                         </Border>
 
-                        <Border Grid.Column="1" Style="{StaticResource FluentNestedTileStyle}" Padding="14,12">
-                            <StackPanel Spacing="7">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <FontIcon Glyph="&#xE945;" FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                                              FontSize="15" Foreground="{ThemeResource StatusBadgeSuccessFgBrush}" VerticalAlignment="Center" />
-                                    <TextBlock Text="Локальная скорость" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <!-- Col 1: 3 Quick Toggles -->
+                        <Border Grid.Column="1" Style="{StaticResource FluentNestedTileStyle}" Padding="14,11">
+                            <StackPanel Spacing="8">
+                                <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,0,1">
+                                    <FontIcon Glyph="&#xE713;" FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                              FontSize="14.5" Foreground="{ThemeResource StatusBadgeSuccessFgBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Text="{x:Bind ViewModel.LTgQuickCardTitle, Mode=OneWay}" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
                                 </StackPanel>
-                                <TextBlock Text="Прокси крутится на 127.0.0.1 без задержек и перегрузок публичных серверов. Чистые аудио-звонки."
-                                           FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                            </StackPanel>
-                        </Border>
 
-                        <Border Grid.Column="2" Style="{StaticResource FluentNestedTileStyle}" Padding="14,12">
-                            <StackPanel Spacing="7">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <FontIcon Glyph="&#xE72E;" FontFamily="{ThemeResource SymbolThemeFontFamily}"
-                                              FontSize="15" Foreground="#C084FC" VerticalAlignment="Center" />
-                                    <TextBlock Text="Приватность" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                </StackPanel>
-                                <TextBlock Text="Секретный ключ генерируется индивидуально на вашем устройстве, исключая чужие рекламные каналы."
-                                           FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Height="24">
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Bind ViewModel.LTgAutoStartShort, Mode=OneWay}"
+                                                   FontSize="12.5" Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                                   TextLineBounds="Tight" VerticalAlignment="Bottom" />
+                                        <TextBlock Text="{x:Bind ViewModel.LTgAutoStartHint, Mode=OneWay}"
+                                                   FontSize="11.5" Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                   TextLineBounds="Tight" VerticalAlignment="Bottom"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1"
+                                                  IsOn="{x:Bind ViewModel.TgAutoStart, Mode=TwoWay}"
+                                                  OnContent="" OffContent="" MinWidth="0"
+                                                  Margin="0,-6,-6,-6"
+                                                  VerticalAlignment="Center" />
+                                </Grid>
+
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Height="24">
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Bind ViewModel.LTgCfFallbackShort, Mode=OneWay}"
+                                                   FontSize="12.5" Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                                   TextLineBounds="Tight" VerticalAlignment="Bottom" />
+                                        <TextBlock Text="{x:Bind ViewModel.LTgCfFallbackHint, Mode=OneWay}"
+                                                   FontSize="11.5" Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                   TextLineBounds="Tight" VerticalAlignment="Bottom"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1"
+                                                  IsOn="{x:Bind ViewModel.TgCfProxyFallback, Mode=TwoWay}"
+                                                  OnContent="" OffContent="" MinWidth="0"
+                                                  Margin="0,-6,-6,-6"
+                                                  VerticalAlignment="Center" />
+                                </Grid>
+
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Height="24">
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Bind ViewModel.LTgOnlyCfShort, Mode=OneWay}"
+                                                   FontSize="12.5" Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                                   TextLineBounds="Tight" VerticalAlignment="Bottom" />
+                                        <TextBlock Text="{x:Bind ViewModel.LTgOnlyCfHint, Mode=OneWay}"
+                                                   FontSize="11.5" Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                   TextLineBounds="Tight" VerticalAlignment="Bottom"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <ToggleSwitch Grid.Column="1"
+                                                  IsOn="{x:Bind ViewModel.TgNoDirect, Mode=TwoWay}"
+                                                  OnContent="" OffContent="" MinWidth="0"
+                                                  Margin="0,-6,-6,-6"
+                                                  VerticalAlignment="Center" />
+                                </Grid>
                             </StackPanel>
                         </Border>
                     </Grid>

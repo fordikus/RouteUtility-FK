@@ -490,7 +490,9 @@ public sealed partial class MainPage : Page
 
         if (BtnTogglePane != null)
         {
-            ToolTipService.SetToolTip(BtnTogglePane, expand ? "Свернуть меню" : "Развернуть меню");
+            ToolTipService.SetToolTip(BtnTogglePane, expand
+                ? ViewModel.L("Свернуть меню", "Collapse menu")
+                : ViewModel.L("Развернуть меню", "Expand menu"));
         }
     }
 
@@ -513,7 +515,9 @@ public sealed partial class MainPage : Page
 
         if (BtnTogglePane != null)
         {
-            ToolTipService.SetToolTip(BtnTogglePane, expand ? "Свернуть меню" : "Развернуть меню");
+            ToolTipService.SetToolTip(BtnTogglePane, expand
+                ? ViewModel.L("Свернуть меню", "Collapse menu")
+                : ViewModel.L("Развернуть меню", "Expand menu"));
         }
     }
 
@@ -618,10 +622,13 @@ public sealed partial class MainPage : Page
         _foreignDialogOpen = true;
         try
         {
+            bool en = ViewModel.IsEnglish;
             var bodyPanel = new StackPanel { Spacing = 10 };
             bodyPanel.Children.Add(new TextBlock
             {
-                Text = "В системе уже запущен или установлен другой экземпляр Zapret:",
+                Text = en
+                    ? "Another Zapret instance is already running or installed on this system:"
+                    : "В системе уже запущен или установлен другой экземпляр Zapret:",
                 TextWrapping = TextWrapping.Wrap,
                 FontSize = 13
             });
@@ -644,7 +651,9 @@ public sealed partial class MainPage : Page
             });
             bodyPanel.Children.Add(new TextBlock
             {
-                Text = "Запуск службы приостановлен во избежание сетевых конфликтов драйвера WinDivert. Нажмите «Взять управление», чтобы корректно остановить стороннюю копию и запустить Zapret FK.",
+                Text = en
+                    ? "Service startup is paused to avoid WinDivert driver conflicts. Click 'Take control' to cleanly stop the external instance and launch Zapret FK."
+                    : "Запуск службы приостановлен во избежание сетевых конфликтов драйвера WinDivert. Нажмите «Взять управление», чтобы корректно остановить стороннюю копию и запустить Zapret FK.",
                 TextWrapping = TextWrapping.Wrap,
                 FontSize = 12.5,
                 Foreground = App.GetThemeBrush("TextFillColorSecondaryBrush")
@@ -654,10 +663,10 @@ public sealed partial class MainPage : Page
             {
                 XamlRoot = XamlRoot,
                 RequestedTheme = ActualTheme,
-                Title = "Обнаружен сторонний Zapret",
+                Title = en ? "External Zapret Detected" : "Обнаружен сторонний Zapret",
                 Content = bodyPanel,
-                PrimaryButtonText = "Взять управление",
-                CloseButtonText = "Игнорировать",
+                PrimaryButtonText = en ? "Take control" : "Взять управление",
+                CloseButtonText = en ? "Ignore" : "Игнорировать",
                 DefaultButton = ContentDialogButton.Primary
             };
 

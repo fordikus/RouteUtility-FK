@@ -15,8 +15,8 @@
         <Border Grid.Row="0" Style="{StaticResource FluentSurfaceCardStyle}" Padding="16,12">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
                 <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="1">
-                    <TextBlock Text="Редактор системного hosts" FontSize="16.5" FontWeight="SemiBold" />
-                    <TextBlock Text="Прямое редактирование C:\Windows\System32\drivers\etc\hosts"
+                    <TextBlock Text="{x:Bind ViewModel.LHostsTitle, Mode=OneWay}" FontSize="16.5" FontWeight="SemiBold" />
+                    <TextBlock Text="{x:Bind ViewModel.LHostsSubtitle, Mode=OneWay}"
                                FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                 </StackPanel>
 
@@ -43,7 +43,7 @@
                         Height="32" HorizontalAlignment="Stretch" FontSize="12">
                     <StackPanel Orientation="Horizontal" Spacing="7" HorizontalAlignment="Center">
                         <FontIcon Glyph="&#xE838;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" />
-                        <TextBlock Text="Открыть в Проводнике" />
+                        <TextBlock Text="{x:Bind ViewModel.LHostsOpenExplorerBtn, Mode=OneWay}" />
                     </StackPanel>
                 </Button>
 
@@ -53,7 +53,7 @@
                         Height="32" HorizontalAlignment="Stretch" FontSize="12">
                     <StackPanel Orientation="Horizontal" Spacing="7" HorizontalAlignment="Center">
                         <FontIcon Glyph="&#xEA99;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" />
-                        <TextBlock Text="Очистить дубликаты" />
+                        <TextBlock Text="{x:Bind ViewModel.LHostsCleanDupesBtn, Mode=OneWay}" />
                     </StackPanel>
                 </Button>
 
@@ -63,7 +63,7 @@
                         Height="32" HorizontalAlignment="Stretch" FontSize="12">
                     <StackPanel Orientation="Horizontal" Spacing="7" HorizontalAlignment="Center">
                         <FontIcon Glyph="&#xE7A7;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" />
-                        <TextBlock Text="Сброс на стандартный" />
+                        <TextBlock Text="{x:Bind ViewModel.LHostsResetBtn, Mode=OneWay}" />
                     </StackPanel>
                 </Button>
             </Grid>
@@ -78,30 +78,35 @@
 
         <!-- 4. Monospace Code Editor Filling Remaining Height -->
         <Border Grid.Row="3" Style="{StaticResource FluentSurfaceCardStyle}" Padding="10">
-            <TextBox x:Name="HostsEditorBox"
-                     Text="{x:Bind ViewModel.HostsText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                     AcceptsReturn="True"
-                     TextWrapping="NoWrap"
-                     ScrollViewer.VerticalScrollBarVisibility="Auto"
-                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                     FontFamily="{StaticResource AppMonospaceFont}"
-                     FontSize="12.5"
-                     Background="{ThemeResource CodeEditorSurfaceBrush}"
-                     BorderBrush="{ThemeResource FluentCardBorderBrush}"
-                     BorderThickness="1"
-                     CornerRadius="6"
-                     Padding="12,10"
-                     UseSystemFocusVisuals="False"
-                     VerticalAlignment="Stretch">
-                <TextBox.Resources>
-                    <Thickness x:Key="TextControlBorderThemeThickness">1</Thickness>
-                    <Thickness x:Key="TextControlBorderThemeThicknessFocused">1</Thickness>
-                    <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#26FFFFFF" />
-                    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#26FFFFFF" />
-                    <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#88141416" />
-                    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#88141618" />
-                </TextBox.Resources>
-            </TextBox>
+            <Border Background="{ThemeResource CodeEditorSurfaceBrush}"
+                    BorderBrush="{ThemeResource FluentCardBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="6"
+                    Padding="4"
+                    VerticalAlignment="Stretch">
+                <TextBox x:Name="HostsEditorBox"
+                         Text="{x:Bind ViewModel.HostsText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         AcceptsReturn="True"
+                         TextWrapping="NoWrap"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto"
+                         ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                         FontFamily="{StaticResource AppMonospaceFont}"
+                         FontSize="12.5"
+                         Background="Transparent"
+                         BorderThickness="0"
+                         Padding="8,6"
+                         UseSystemFocusVisuals="False"
+                         VerticalAlignment="Stretch">
+                    <TextBox.Resources>
+                        <Thickness x:Key="TextControlBorderThemeThickness">0</Thickness>
+                        <Thickness x:Key="TextControlBorderThemeThicknessFocused">0</Thickness>
+                        <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent" />
+                        <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent" />
+                        <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent" />
+                        <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent" />
+                    </TextBox.Resources>
+                </TextBox>
+            </Border>
         </Border>
     </Grid>
 </Page>

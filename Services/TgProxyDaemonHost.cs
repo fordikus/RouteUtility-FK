@@ -108,18 +108,40 @@ public static class TgProxyDaemonHost
                 {
                     pipe = CreateAccessiblePipeServer();
                     await pipe.WaitForConnectionAsync(shutdownCts.Token).ConfigureAwait(false);
+                    NamedPipeServerStream accepted = pipe;
+                    pipe = null;
+                    _ = Task.Run(() => HandlePipeClientAsync(accepted));
+                }
+                catch (OperationCanceledException)
+                {
+                    try { pipe?.Dispose(); } catch { }
+                    break;
+                }
+                catch
+                {
+                    try { pipe?.Dispose(); } catch { }
+                    try { await Task.Delay(50, shutdownCts.Token).ConfigureAwait(false); } catch { break; }
+                }
+            }
+        }, shutdownCts.Token);
 
-                    using var reader = new StreamReader(pipe, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, bufferSize: 1024, leaveOpen: true);
-                    using var writer = new StreamWriter(pipe, new UTF8Encoding(false), bufferSize: 1024, leaveOpen: true) { AutoFlush = true };
+        async Task HandlePipeClientAsync(NamedPipeServerStream clientPipe)
+        {
+            using (clientPipe)
+            {
+                try
+                {
+                    using var reader = new StreamReader(clientPipe, Encoding.UTF8, detectEncodingFromByteOrderMarks: false, bufferSize: 1024, leaveOpen: true);
+                    using var writer = new StreamWriter(clientPipe, new UTF8Encoding(false), bufferSize: 1024, leaveOpen: true) { AutoFlush = true };
 
                     using var readTimeoutCts = CancellationTokenSource.CreateLinkedTokenSource(shutdownCts.Token);
-                    readTimeoutCts.CancelAfter(1000);
+                    readTimeoutCts.CancelAfter(1500);
                     string? line = await reader.ReadLineAsync(readTimeoutCts.Token).ConfigureAwait(false);
                     string cmd = (line ?? string.Empty).Trim();
                     if (cmd.Length > 256)
                     {
                         await writer.WriteLineAsync("ERR|Command too long").ConfigureAwait(false);
-                        continue;
+                        return;
                     }
 
                     if (cmd.Equals("STATS", StringComparison.OrdinalIgnoreCase))
@@ -171,23 +193,11 @@ public static class TgProxyDaemonHost
                         await writer.WriteLineAsync("ERR|Unknown command").ConfigureAwait(false);
                     }
                 }
-                catch (OperationCanceledException)
-                {
-                    if (shutdownCts.IsCancellationRequested)
-                    {
-                        break;
-                    }
-                    // Client read timeout (slowloris): drop this client and keep pipe server alive.
-                }
                 catch
                 {
                 }
-                finally
-                {
-                    try { pipe?.Dispose(); } catch { }
-                }
             }
-        }, shutdownCts.Token);
+        }
 
         try
         {
@@ -227,7 +237,7 @@ public static class TgProxyDaemonHost
             return NamedPipeServerStreamAcl.Create(
                 PipeName,
                 PipeDirection.InOut,
-                4,
+                8,
                 PipeTransmissionMode.Byte,
                 PipeOptions.Asynchronous,
                 0,
@@ -239,7 +249,7 @@ public static class TgProxyDaemonHost
             return new NamedPipeServerStream(
                 PipeName,
                 PipeDirection.InOut,
-                4,
+                8,
                 PipeTransmissionMode.Byte,
                 PipeOptions.Asynchronous);
         }
@@ -353,6 +363,54 @@ public static class TgProxyDaemonHost
 
 public static class TgProxyDaemonClient
 {
+    private static readonly object InProcLock = new();
+    private static TgWsProxyService? _inProcService;
+    private static readonly Queue<(long Seq, LogLevel Level, string Message)> InProcLogs = new(64);
+    private static long _inProcLogSeq;
+
+    private static void RecordInProcLog(string msg, LogLevel level)
+    {
+        if (string.IsNullOrWhiteSpace(msg))
+        {
+            return;
+        }
+        lock (InProcLock)
+        {
+            long seq = ++_inProcLogSeq;
+            if (InProcLogs.Count >= 40)
+            {
+                InProcLogs.Dequeue();
+            }
+            InProcLogs.Enqueue((seq, level, msg));
+        }
+    }
+
+    private static bool IsInProcRunning()
+    {
+        lock (InProcLock)
+        {
+            return _inProcService is { IsRunning: true };
+        }
+    }
+
+    private static async Task<(bool Ok, string? Error)> StartInProcAsync(TgProxyConfig cfg)
+    {
+        TgWsProxyService svc;
+        lock (InProcLock)
+        {
+            _inProcService ??= new TgWsProxyService();
+            svc = _inProcService;
+        }
+
+        await svc.StopAsync(silent: true, RecordInProcLog).ConfigureAwait(false);
+        bool ok = await svc.StartAsync(cfg, RecordInProcLog).ConfigureAwait(false);
+        if (ok)
+        {
+            return (true, null);
+        }
+        return (false, svc.LastStartFailureReason ?? "Не удалось запустить прокси");
+    }
+
     public static bool IsDaemonMutexPresent()
     {
         try
@@ -371,6 +429,16 @@ public static class TgProxyDaemonClient
 
     public static async Task<(bool Reachable, TgProxyStatsSnapshot Stats, string? LastError)> QueryStatsAsync(int timeoutMs = 600)
     {
+        if (IsInProcRunning())
+        {
+            TgWsProxyService? svc;
+            lock (InProcLock) { svc = _inProcService; }
+            if (svc != null)
+            {
+                return (true, svc.GetStats(), null);
+            }
+        }
+
         string? resp = await SendCommandAsync("STATS", timeoutMs).ConfigureAwait(false);
         if (string.IsNullOrEmpty(resp) || !resp.StartsWith("OK|", StringComparison.Ordinal))
         {
@@ -398,6 +466,23 @@ public static class TgProxyDaemonClient
     public static async Task<(long LastSeq, List<(LogLevel Level, string Message)> Entries)> PullLogsAsync(long afterSeq)
     {
         var list = new List<(LogLevel, string)>();
+        if (IsInProcRunning())
+        {
+            long maxInProcSeq = afterSeq;
+            lock (InProcLock)
+            {
+                foreach (var item in InProcLogs)
+                {
+                    if (item.Seq > afterSeq)
+                    {
+                        if (item.Seq > maxInProcSeq) maxInProcSeq = item.Seq;
+                        list.Add((item.Level, item.Message));
+                    }
+                }
+            }
+            return (maxInProcSeq, list);
+        }
+
         string? resp = await SendCommandAsync($"LOGS:{afterSeq}", 600).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(resp))
         {
@@ -451,50 +536,72 @@ public static class TgProxyDaemonClient
         }
 
         string? exePath = Environment.ProcessPath;
-        if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath))
+        Process? daemonProc = null;
+        if (!string.IsNullOrWhiteSpace(exePath) && File.Exists(exePath))
         {
-            return (false, "Не найден исполняемый файл ZapretFK.exe");
+            try
+            {
+                var psi = new ProcessStartInfo(exePath, "--tg-proxy-daemon")
+                {
+                    WorkingDirectory = Path.GetDirectoryName(exePath) ?? string.Empty,
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    WindowStyle = ProcessWindowStyle.Hidden
+                };
+                daemonProc = Process.Start(psi);
+            }
+            catch
+            {
+                daemonProc = null;
+            }
         }
 
-        try
+        if (daemonProc != null)
         {
-            var psi = new ProcessStartInfo(exePath, "--tg-proxy-daemon")
+            using (daemonProc)
             {
-                WorkingDirectory = Path.GetDirectoryName(exePath) ?? string.Empty,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                WindowStyle = ProcessWindowStyle.Hidden
-            };
-            Process.Start(psi);
-        }
-        catch (Exception ex)
-        {
-            return (false, $"Не удалось запустить фоновый прокси: {ex.Message}");
-        }
+                for (int i = 0; i < 25; i++)
+                {
+                    await Task.Delay(150).ConfigureAwait(false);
+                    var check = await QueryStatsAsync(400).ConfigureAwait(false);
+                    if (check.Reachable)
+                    {
+                        if (check.Stats.IsRunning)
+                        {
+                            return (true, null);
+                        }
+                        if (!string.IsNullOrWhiteSpace(check.LastError))
+                        {
+                            return (false, check.LastError);
+                        }
+                    }
 
-        for (int i = 0; i < 20; i++)
-        {
-            await Task.Delay(150).ConfigureAwait(false);
-            var check = await QueryStatsAsync(400).ConfigureAwait(false);
-            if (check.Reachable)
-            {
-                if (check.Stats.IsRunning)
-                {
-                    return (true, null);
-                }
-                if (!string.IsNullOrWhiteSpace(check.LastError))
-                {
-                    return (false, check.LastError);
+                    try
+                    {
+                        if (daemonProc.HasExited && !IsDaemonMutexPresent())
+                        {
+                            break;
+                        }
+                    }
+                    catch
+                    {
+                    }
                 }
             }
         }
 
-        return (false, err ?? "Таймаут запуска фонового процесса Telegram прокси");
+        // Seamless in-process fallback if external daemon process was blocked or timed out
+        return await StartInProcAsync(cfg).ConfigureAwait(false);
     }
 
     public static async Task<(bool Ok, string? Error)> RestartDaemonAsync(TgProxyConfig cfg)
     {
         TgProxyDaemonHost.WriteConfig(cfg);
+        if (IsInProcRunning())
+        {
+            return await StartInProcAsync(cfg).ConfigureAwait(false);
+        }
+
         string? resp = await SendCommandAsync("RESTART", 3000).ConfigureAwait(false);
         if (resp == "OK")
         {
@@ -510,6 +617,16 @@ public static class TgProxyDaemonClient
 
     public static async Task StopDaemonAsync()
     {
+        TgWsProxyService? inProc;
+        lock (InProcLock)
+        {
+            inProc = _inProcService;
+        }
+        if (inProc != null && inProc.IsRunning)
+        {
+            await inProc.StopAsync(silent: false, RecordInProcLog).ConfigureAwait(false);
+        }
+
         string? resp = await SendCommandAsync("STOP", 1500).ConfigureAwait(false);
         if (resp == "OK")
         {
@@ -538,20 +655,28 @@ public static class TgProxyDaemonClient
 
     private static async Task<string?> SendCommandAsync(string command, int timeoutMs)
     {
-        try
+        for (int attempt = 0; attempt < 2; attempt++)
         {
-            using var client = new NamedPipeClientStream(".", TgProxyDaemonHost.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
-            await client.ConnectAsync(timeoutMs).ConfigureAwait(false);
-            using var writer = new StreamWriter(client, new UTF8Encoding(false), 1024, leaveOpen: true) { AutoFlush = true };
-            using var reader = new StreamReader(client, Encoding.UTF8, false, 1024, leaveOpen: true);
+            try
+            {
+                using var client = new NamedPipeClientStream(".", TgProxyDaemonHost.PipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
+                await client.ConnectAsync(timeoutMs).ConfigureAwait(false);
+                using var writer = new StreamWriter(client, new UTF8Encoding(false), 1024, leaveOpen: true) { AutoFlush = true };
+                using var reader = new StreamReader(client, Encoding.UTF8, false, 1024, leaveOpen: true);
 
-            await writer.WriteLineAsync(command).ConfigureAwait(false);
-            using var readCts = new CancellationTokenSource(timeoutMs);
-            return await reader.ReadLineAsync(readCts.Token).ConfigureAwait(false);
+                await writer.WriteLineAsync(command).ConfigureAwait(false);
+                using var readCts = new CancellationTokenSource(timeoutMs);
+                return await reader.ReadLineAsync(readCts.Token).ConfigureAwait(false);
+            }
+            catch
+            {
+                if (attempt == 0)
+                {
+                    await Task.Delay(40).ConfigureAwait(false);
+                }
+            }
         }
-        catch
-        {
-            return null;
-        }
+
+        return null;
     }
 }

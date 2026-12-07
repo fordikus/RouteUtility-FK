@@ -1,8 +1,8 @@
 ; Zapret FK Installer Script (Inno Setup 6)
 #define MyAppName "Zapret FK"
-#define MyAppVersion "1.5.0"
+#define MyAppVersion "1.5.1"
 #define MyAppPublisher "fordikus"
-#define MyAppURL "https://github.com/fordikus130/Zapret-FK"
+#define MyAppURL "https://github.com/fordikus/RouteUtility-FK"
 #define MyAppExeName "ZapretFK.exe"
 
 [Setup]

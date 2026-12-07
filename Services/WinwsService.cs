@@ -90,6 +90,8 @@ public sealed class WinwsService
     private Dictionary<string, string>? _cachedStrategies;
     private DateTime _strategiesLoadedUtc;
     private bool _isSilentDoctorRunning;
+    private bool _tcpTimestampsChecked;
+    private bool? _quicRuleApplied;
 
     public bool IsManagedChildRunning
     {
@@ -106,6 +108,25 @@ public sealed class WinwsService
     {
         _cachedStrategies = null;
         _strategiesLoadedUtc = DateTime.MinValue;
+    }
+
+    public static string NormalizeStrategyName(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return "general ALT11";
+        }
+
+        string cleaned = name
+            .Replace("(", string.Empty, StringComparison.Ordinal)
+            .Replace(")", string.Empty, StringComparison.Ordinal);
+
+        while (cleaned.Contains("  ", StringComparison.Ordinal))
+        {
+            cleaned = cleaned.Replace("  ", " ", StringComparison.Ordinal);
+        }
+
+        return cleaned.Trim();
     }
 
     public IReadOnlyList<string> GetAllStrategyNames() => LoadStrategies().Keys.ToList();
@@ -130,7 +151,8 @@ public sealed class WinwsService
                     {
                         if (prop.Value.ValueKind == JsonValueKind.String)
                         {
-                            result[prop.Name] = prop.Value.GetString() ?? string.Empty;
+                            string key = NormalizeStrategyName(prop.Name);
+                            result[key] = prop.Value.GetString() ?? string.Empty;
                         }
                     }
                 }
@@ -325,9 +347,10 @@ public sealed class WinwsService
         };
 
         Dictionary<string, string> strategies = LoadStrategies();
-        if (!strategies.TryGetValue(strategyName, out string? rawCmd) || string.IsNullOrWhiteSpace(rawCmd))
+        string normalizedStrategy = NormalizeStrategyName(strategyName);
+        if (!strategies.TryGetValue(normalizedStrategy, out string? rawCmd) || string.IsNullOrWhiteSpace(rawCmd))
         {
-            if (!strategies.TryGetValue("general (ALT11)", out rawCmd) &&
+            if (!strategies.TryGetValue("general ALT11", out rawCmd) &&
                 !strategies.TryGetValue("general", out rawCmd))
             {
                 rawCmd = string.Empty;
@@ -376,47 +399,32 @@ public sealed class WinwsService
 
     public async Task<ZapretStatusSnapshot> GetStatusesAsync(Action<string, LogLevel>? log = null)
     {
+        return await Task.Run(() => GetStatusesCore()).ConfigureAwait(false);
+    }
+
+    private (bool Active, string Reason) _cachedVpnStatus;
+    private long _lastVpnCheckTick;
+
+    private ZapretStatusSnapshot GetStatusesCore()
+    {
         AppPaths.EnsureRuntimeEnvironment();
 
-        Task<CommandResult> zapretQ = ProcessRunner.RunHiddenAsync("sc.exe", "query zapret", 2500);
-        Task<CommandResult> zapret2Q = ProcessRunner.RunHiddenAsync("sc.exe", "query zapret2", 2500);
-        Task<CommandResult> zapretDyQ = ProcessRunner.RunHiddenAsync("sc.exe", "query zapret-discord-youtube", 2500);
-        Task<CommandResult> winwsSvcQ = ProcessRunner.RunHiddenAsync("sc.exe", "query winws", 2500);
-        Task<CommandResult> winws2SvcQ = ProcessRunner.RunHiddenAsync("sc.exe", "query winws2", 2500);
-        Task<CommandResult> zapretDiscQ = ProcessRunner.RunHiddenAsync("sc.exe", "query zapret-discord", 2500);
-        Task<CommandResult> winDivertQ = ProcessRunner.RunHiddenAsync("sc.exe", "query WinDivert", 2500);
-        Task<CommandResult> winDivert14Q = ProcessRunner.RunHiddenAsync("sc.exe", "query WinDivert14", 2500);
-        Task<CommandResult> winDivert64Q = ProcessRunner.RunHiddenAsync("sc.exe", "query WinDivert64", 2500);
-        Task<(bool Active, string Reason)> vpnTask = DetectVpnConflictAsync();
-
-        await Task.WhenAll(
-            zapretQ, zapret2Q, zapretDyQ, winwsSvcQ, winws2SvcQ, zapretDiscQ,
-            winDivertQ, winDivert14Q, winDivert64Q, vpnTask).ConfigureAwait(false);
-
-        static bool IsScRunning(CommandResult r) =>
-            r.StdOut.Contains("RUNNING", StringComparison.OrdinalIgnoreCase) ||
-            r.StdOut.Contains("START_PENDING", StringComparison.OrdinalIgnoreCase);
-
-        bool svcRunning = IsScRunning(zapretQ.Result) ||
-                          IsScRunning(zapret2Q.Result) ||
-                          IsScRunning(zapretDyQ.Result) ||
-                          IsScRunning(winwsSvcQ.Result) ||
-                          IsScRunning(winws2SvcQ.Result) ||
-                          IsScRunning(zapretDiscQ.Result);
-
-        bool driverRunning = IsScRunning(winDivertQ.Result) ||
-                             IsScRunning(winDivert14Q.Result) ||
-                             IsScRunning(winDivert64Q.Result);
+        bool svcRunning = IsAnyServiceRunningNative(
+            ServiceName, "zapret2", "zapret-discord-youtube", "winws", "winws2", "zapret-discord");
+        bool driverRunning = IsAnyServiceRunningNative("WinDivert", "WinDivert14", "WinDivert64");
 
         bool procRunning = IsManagedChildRunning || svcRunning || HasRunningWinwsProcess();
-        if (svcRunning)
-        {
-            procRunning = true;
-        }
-
         bool zapretActive = svcRunning || procRunning;
         string installedStrategy = ReadInstalledServiceStrategy() ?? string.Empty;
-        (bool vpnActive, string vpnReason) = vpnTask.Result;
+
+        long now = Environment.TickCount64;
+        if (_lastVpnCheckTick == 0 || now - _lastVpnCheckTick >= 10_000)
+        {
+            _lastVpnCheckTick = now;
+            _cachedVpnStatus = DetectVpnConflictAsync().GetAwaiter().GetResult();
+        }
+        (bool vpnActive, string vpnReason) = _cachedVpnStatus;
+
         bool isAdmin = ProcessRunner.IsAdministrator();
         bool winwsExists = AppPaths.HasAnyWinwsEngine;
 
@@ -429,6 +437,203 @@ public sealed class WinwsService
             vpnReason,
             installedStrategy,
             winwsExists);
+    }
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr OpenSCManagerW(string? machineName, string? databaseName, uint dwAccess);
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern IntPtr OpenServiceW(IntPtr hScManager, string serviceName, uint dwDesiredAccess);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool QueryServiceStatus(IntPtr hService, out SERVICE_STATUS lpServiceStatus);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool ControlService(IntPtr hService, uint dwControl, out SERVICE_STATUS lpServiceStatus);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool DeleteService(IntPtr hService);
+
+    [DllImport("advapi32.dll", SetLastError = true)]
+    private static extern bool CloseServiceHandle(IntPtr hScObject);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SERVICE_STATUS
+    {
+        public uint dwServiceType;
+        public uint dwCurrentState;
+        public uint dwControlsAccepted;
+        public uint dwWin32ExitCode;
+        public uint dwServiceSpecificExitCode;
+        public uint dwCheckPoint;
+        public uint dwWaitHint;
+    }
+
+    private static bool IsAnyServiceRunningNative(params string[] serviceNames)
+    {
+        const uint SC_MANAGER_CONNECT = 0x0001;
+        const uint SERVICE_QUERY_STATUS = 0x0004;
+        const uint SERVICE_START_PENDING = 0x00000002;
+        const uint SERVICE_RUNNING = 0x00000004;
+
+        IntPtr scm = OpenSCManagerW(null, null, SC_MANAGER_CONNECT);
+        if (scm == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        try
+        {
+            foreach (string name in serviceNames)
+            {
+                IntPtr svc = OpenServiceW(scm, name, SERVICE_QUERY_STATUS);
+                if (svc == IntPtr.Zero)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    if (QueryServiceStatus(svc, out SERVICE_STATUS status) &&
+                        (status.dwCurrentState == SERVICE_RUNNING || status.dwCurrentState == SERVICE_START_PENDING))
+                    {
+                        return true;
+                    }
+                }
+                finally
+                {
+                    CloseServiceHandle(svc);
+                }
+            }
+            return false;
+        }
+        finally
+        {
+            CloseServiceHandle(scm);
+        }
+    }
+
+    private static (bool HadRunningService, bool AllStopped) StopServicesNative(params string[] serviceNames)
+    {
+        const uint SC_MANAGER_CONNECT = 0x0001;
+        const uint SERVICE_QUERY_STATUS = 0x0004;
+        const uint SERVICE_STOP = 0x0020;
+        const uint SERVICE_CONTROL_STOP = 0x00000001;
+        const uint SERVICE_STOPPED = 0x00000001;
+
+        IntPtr scm = OpenSCManagerW(null, null, SC_MANAGER_CONNECT);
+        if (scm == IntPtr.Zero)
+        {
+            return (false, false);
+        }
+
+        bool hadRunning = false;
+        bool allStopped = true;
+        try
+        {
+            foreach (string name in serviceNames)
+            {
+                IntPtr svc = OpenServiceW(scm, name, SERVICE_QUERY_STATUS | SERVICE_STOP);
+                if (svc == IntPtr.Zero)
+                {
+                    if (Marshal.GetLastWin32Error() == 5)
+                    {
+                        allStopped = false;
+                    }
+                    continue;
+                }
+
+                try
+                {
+                    if (!QueryServiceStatus(svc, out SERVICE_STATUS st))
+                    {
+                        allStopped = false;
+                        continue;
+                    }
+
+                    if (st.dwCurrentState == SERVICE_STOPPED)
+                    {
+                        continue;
+                    }
+
+                    hadRunning = true;
+                    if (!ControlService(svc, SERVICE_CONTROL_STOP, out _))
+                    {
+                        allStopped = false;
+                    }
+                }
+                finally
+                {
+                    CloseServiceHandle(svc);
+                }
+            }
+        }
+        finally
+        {
+            CloseServiceHandle(scm);
+        }
+
+        return (hadRunning, allStopped);
+    }
+
+    private static bool DeleteServicesNative(params string[] serviceNames)
+    {
+        const uint SC_MANAGER_CONNECT = 0x0001;
+        const uint DELETE = 0x00010000;
+        const uint SERVICE_QUERY_STATUS = 0x0004;
+        const uint SERVICE_STOP = 0x0020;
+        const uint SERVICE_CONTROL_STOP = 0x00000001;
+        const uint SERVICE_STOPPED = 0x00000001;
+
+        IntPtr scm = OpenSCManagerW(null, null, SC_MANAGER_CONNECT);
+        if (scm == IntPtr.Zero)
+        {
+            return false;
+        }
+
+        bool allHandled = true;
+        try
+        {
+            foreach (string name in serviceNames)
+            {
+                IntPtr svc = OpenServiceW(scm, name, DELETE | SERVICE_QUERY_STATUS | SERVICE_STOP);
+                if (svc == IntPtr.Zero)
+                {
+                    if (Marshal.GetLastWin32Error() == 5)
+                    {
+                        allHandled = false;
+                    }
+                    continue;
+                }
+
+                try
+                {
+                    if (QueryServiceStatus(svc, out SERVICE_STATUS st) && st.dwCurrentState != SERVICE_STOPPED)
+                    {
+                        ControlService(svc, SERVICE_CONTROL_STOP, out _);
+                    }
+                    if (!DeleteService(svc))
+                    {
+                        int err = Marshal.GetLastWin32Error();
+                        // ERROR_SERVICE_MARKED_FOR_DELETE (1072) means delete is already queued cleanly
+                        if (err != 1072)
+                        {
+                            allHandled = false;
+                        }
+                    }
+                }
+                finally
+                {
+                    CloseServiceHandle(svc);
+                }
+            }
+        }
+        finally
+        {
+            CloseServiceHandle(scm);
+        }
+
+        return allHandled;
     }
 
     public async Task<ZapretStatusSnapshot> StartServiceAsync(
@@ -461,16 +666,23 @@ public sealed class WinwsService
             }
 
             await StopServiceCoreAsync(silent: true, log).ConfigureAwait(false);
-            await Task.Delay(120).ConfigureAwait(false);
+            if (HasRunningWinwsProcess())
+            {
+                await Task.Delay(50).ConfigureAwait(false);
+            }
 
             if (flushDnsOnStart)
             {
                 await DnsService.FlushDnsAsync().ConfigureAwait(false);
             }
 
-            await SystemNetworkService.EnsureTcpTimestampsAsync(log).ConfigureAwait(false);
+            if (!_tcpTimestampsChecked)
+            {
+                _tcpTimestampsChecked = true;
+                await SystemNetworkService.EnsureTcpTimestampsAsync(log).ConfigureAwait(false);
+            }
 
-            if (disableQuic)
+            if (disableQuic && _quicRuleApplied != true)
             {
                 await ApplyQuicFirewallRuleAsync(true, log).ConfigureAwait(false);
             }
@@ -540,9 +752,10 @@ public sealed class WinwsService
             StartDirectWinwsProcess(winwsExe, argsList, log, onStatusUpdate);
 
             bool started = false;
-            for (int i = 0; i < 6; i++)
+            int[] startPollDelays = [20, 35, 50, 75, 100, 120];
+            foreach (int delayMs in startPollDelays)
             {
-                await Task.Delay(180).ConfigureAwait(false);
+                await Task.Delay(delayMs).ConfigureAwait(false);
                 if (IsManagedChildRunning || HasRunningWinwsProcess())
                 {
                     started = true;
@@ -552,7 +765,7 @@ public sealed class WinwsService
 
             if (started)
             {
-                log($"Процесс {engineName} запущен ({strategyName})", LogLevel.Success);
+                log($"Процесс {engineName} запущен", LogLevel.Success);
             }
             else
             {
@@ -590,15 +803,24 @@ public sealed class WinwsService
         {
             log("Удаление служб zapret и драйверов WinDivert...", LogLevel.Info);
             await StopServiceCoreAsync(silent: true, log).ConfigureAwait(false);
-            foreach (string svc in new[] { ServiceName, "zapret2", "zapret-discord-youtube", "winws", "winws2" })
-            {
-                await ProcessRunner.RunHiddenAsync("sc.exe", $"delete {svc}", 3000).ConfigureAwait(false);
-            }
 
-            foreach (string drv in new[] { "WinDivert", "WinDivert14", "WinDivert64", "Monkey" })
+            string[] targets = [ServiceName, "zapret2", "zapret-discord-youtube", "winws", "winws2", "WinDivert", "WinDivert14", "WinDivert64", "Monkey"];
+            bool nativeOk = DeleteServicesNative(targets);
+            if (!nativeOk)
             {
-                await ProcessRunner.RunHiddenAsync("net.exe", $"stop {drv}", 3000).ConfigureAwait(false);
-                await ProcessRunner.RunHiddenAsync("sc.exe", $"delete {drv}", 3000).ConfigureAwait(false);
+                await Task.WhenAll(
+                    ProcessRunner.RunHiddenAsync("sc.exe", $"delete {ServiceName}", 2000),
+                    ProcessRunner.RunHiddenAsync("sc.exe", "delete zapret2", 2000),
+                    ProcessRunner.RunHiddenAsync("sc.exe", "delete zapret-discord-youtube", 2000),
+                    ProcessRunner.RunHiddenAsync("sc.exe", "delete winws", 2000),
+                    ProcessRunner.RunHiddenAsync("sc.exe", "delete winws2", 2000),
+                    ProcessRunner.RunHiddenAsync("net.exe", "stop WinDivert", 2000),
+                    ProcessRunner.RunHiddenAsync("net.exe", "stop WinDivert14", 2000),
+                    ProcessRunner.RunHiddenAsync("net.exe", "stop WinDivert64", 2000),
+                    ProcessRunner.RunHiddenAsync("sc.exe", "delete WinDivert", 2000),
+                    ProcessRunner.RunHiddenAsync("sc.exe", "delete WinDivert14", 2000),
+                    ProcessRunner.RunHiddenAsync("sc.exe", "delete WinDivert64", 2000),
+                    ProcessRunner.RunHiddenAsync("sc.exe", "delete Monkey", 2000)).ConfigureAwait(false);
             }
 
             log("Службы winws и драйвер WinDivert выгружены из системы", LogLevel.Warning);
@@ -628,12 +850,12 @@ public sealed class WinwsService
 
                 if (add.Ok)
                 {
-                    log?.Invoke("[QUIC / HTTP3] Исходящий UDP 443 заблокирован (принудительный TCP)", LogLevel.Info);
+                    _quicRuleApplied = true;
                 }
                 return add.Ok;
             }
 
-            log?.Invoke("[QUIC / HTTP3] Правило блокировки UDP 443 удалено", LogLevel.Info);
+            _quicRuleApplied = false;
             return true;
         }
         catch
@@ -1021,7 +1243,7 @@ public sealed class WinwsService
                     .ConfigureAwait(false);
 
                 // Prefer maximum reachable Discord+YouTube nodes, TLS 1.3 & 16-20KB health; tie-break by lowest latency
-                int tieBonus = string.Equals(preset, "general (ALT11)", StringComparison.Ordinal) ? 2 : 0;
+                int tieBonus = string.Equals(NormalizeStrategyName(preset), "general ALT11", StringComparison.Ordinal) ? 2 : 0;
                 int score = res.Score + tieBonus;
 
                 if (score > bestScore)
@@ -1169,16 +1391,21 @@ public sealed class WinwsService
 
         StopManagedChildOnExit();
 
-        await Task.WhenAll(
-            ProcessRunner.RunHiddenAsync("net.exe", "stop zapret", 3500),
-            ProcessRunner.RunHiddenAsync("net.exe", "stop zapret2", 2500),
-            ProcessRunner.RunHiddenAsync("net.exe", "stop zapret-discord-youtube", 2500),
-            ProcessRunner.RunHiddenAsync("net.exe", "stop winws", 2500),
-            ProcessRunner.RunHiddenAsync("net.exe", "stop winws2", 2500)).ConfigureAwait(false);
-
-        await Task.WhenAll(
-            ProcessRunner.RunHiddenAsync("taskkill.exe", "/F /IM winws.exe /T", 2500),
-            ProcessRunner.RunHiddenAsync("taskkill.exe", "/F /IM winws2.exe /T", 2500)).ConfigureAwait(false);
+        (bool hadRunningSvc, bool allStopped) = StopServicesNative(
+            ServiceName, "zapret2", "zapret-discord-youtube", "winws", "winws2");
+        if (!allStopped)
+        {
+            await Task.WhenAll(
+                ProcessRunner.RunHiddenAsync("net.exe", "stop zapret", 2500),
+                ProcessRunner.RunHiddenAsync("net.exe", "stop zapret2", 2000),
+                ProcessRunner.RunHiddenAsync("net.exe", "stop zapret-discord-youtube", 2000),
+                ProcessRunner.RunHiddenAsync("net.exe", "stop winws", 2000),
+                ProcessRunner.RunHiddenAsync("net.exe", "stop winws2", 2000)).ConfigureAwait(false);
+        }
+        else if (hadRunningSvc)
+        {
+            await Task.Delay(35).ConfigureAwait(false);
+        }
 
         foreach (Process p in GetRunningWinwsProcesses())
         {
@@ -1186,13 +1413,20 @@ public sealed class WinwsService
             p.Dispose();
         }
 
-        for (int i = 0; i < 15; i++)
+        if (HasRunningWinwsProcess())
         {
-            if (!HasRunningWinwsProcess())
+            await Task.WhenAll(
+                ProcessRunner.RunHiddenAsync("taskkill.exe", "/F /IM winws.exe /T", 2000),
+                ProcessRunner.RunHiddenAsync("taskkill.exe", "/F /IM winws2.exe /T", 2000)).ConfigureAwait(false);
+
+            for (int i = 0; i < 12; i++)
             {
-                break;
+                if (!HasRunningWinwsProcess())
+                {
+                    break;
+                }
+                await Task.Delay(25).ConfigureAwait(false);
             }
-            await Task.Delay(80).ConfigureAwait(false);
         }
 
         if (!silent)

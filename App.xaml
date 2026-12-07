@@ -48,10 +48,10 @@
                     <SolidColorBrush x:Key="SidebarContentSurfaceBrush" Color="#FF1F1F22" />
                     <SolidColorBrush x:Key="SidebarContentBorderBrush" Color="#1AFFFFFF" />
 
-                    <SolidColorBrush x:Key="StopButtonBgBrush" Color="#2D2324" />
-                    <SolidColorBrush x:Key="StopButtonHoverBgBrush" Color="#38292B" />
-                    <SolidColorBrush x:Key="StopButtonPressedBgBrush" Color="#231B1C" />
-                    <SolidColorBrush x:Key="StopButtonBorderBrush" Color="#26FFFFFF" />
+                    <SolidColorBrush x:Key="StopButtonBgBrush" Color="#0FFFFFFF" />
+                    <SolidColorBrush x:Key="StopButtonHoverBgBrush" Color="#17FFFFFF" />
+                    <SolidColorBrush x:Key="StopButtonPressedBgBrush" Color="#0AFFFFFF" />
+                    <SolidColorBrush x:Key="StopButtonBorderBrush" Color="#18FFFFFF" />
                     <SolidColorBrush x:Key="StopButtonDotBrush" Color="#F87171" />
 
                     <SolidColorBrush x:Key="PadlockButtonBgBrush" Color="#09FFFFFF" />
@@ -63,6 +63,23 @@
                     <Color x:Key="PadlockShackleBottomColor">#9AA5B1</Color>
                     <SolidColorBrush x:Key="StrategyPillBgBrush" Color="#1560CDFF" />
                     <SolidColorBrush x:Key="StrategyPillBorderBrush" Color="#3360CDFF" />
+
+                    <SolidColorBrush x:Key="AppTextPrimaryBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="AppTextSecondaryBrush" Color="#C5FFFFFF" />
+                    <SolidColorBrush x:Key="AppTextTertiaryBrush" Color="#87FFFFFF" />
+                    <SolidColorBrush x:Key="PrivacyAccentBrush" Color="#C084FC" />
+
+                    <SolidColorBrush x:Key="CautionActionBtnBgBrush" Color="#26211A" />
+                    <SolidColorBrush x:Key="CautionActionBtnHoverBgBrush" Color="#332B20" />
+                    <SolidColorBrush x:Key="CautionActionBtnPressedBgBrush" Color="#1E1A15" />
+                    <SolidColorBrush x:Key="CautionActionBtnBorderBrush" Color="#66F59E0B" />
+                    <SolidColorBrush x:Key="CautionActionBtnHoverBorderBrush" Color="#99F59E0B" />
+
+                    <RadialGradientBrush x:Key="PadlockBlueGlowBrush" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                        <GradientStop Color="#5500A2FF" Offset="0.0" />
+                        <GradientStop Color="#1800A2FF" Offset="0.52" />
+                        <GradientStop Color="#0000A2FF" Offset="1.0" />
+                    </RadialGradientBrush>
                 </ResourceDictionary>
 
                 <ResourceDictionary x:Key="Light">
@@ -101,11 +118,11 @@
                     <SolidColorBrush x:Key="SidebarContentSurfaceBrush" Color="#82FFFFFF" />
                     <SolidColorBrush x:Key="SidebarContentBorderBrush" Color="#14000000" />
 
-                    <SolidColorBrush x:Key="StopButtonBgBrush" Color="#FDECEC" />
-                    <SolidColorBrush x:Key="StopButtonHoverBgBrush" Color="#FAD8D8" />
-                    <SolidColorBrush x:Key="StopButtonPressedBgBrush" Color="#F5C0C0" />
-                    <SolidColorBrush x:Key="StopButtonBorderBrush" Color="#44C42B1C" />
-                    <SolidColorBrush x:Key="StopButtonDotBrush" Color="#DC2626" />
+                    <SolidColorBrush x:Key="StopButtonBgBrush" Color="#CCFFFFFF" />
+                    <SolidColorBrush x:Key="StopButtonHoverBgBrush" Color="#F3F4F6" />
+                    <SolidColorBrush x:Key="StopButtonPressedBgBrush" Color="#E5E7EB" />
+                    <SolidColorBrush x:Key="StopButtonBorderBrush" Color="#1F000000" />
+                    <SolidColorBrush x:Key="StopButtonDotBrush" Color="#C42B1C" />
 
                     <SolidColorBrush x:Key="PadlockButtonBgBrush" Color="#0D000000" />
                     <SolidColorBrush x:Key="PadlockButtonBorderBrush" Color="#20000000" />
@@ -116,6 +133,19 @@
                     <Color x:Key="PadlockShackleBottomColor">#334155</Color>
                     <SolidColorBrush x:Key="StrategyPillBgBrush" Color="#140078D4" />
                     <SolidColorBrush x:Key="StrategyPillBorderBrush" Color="#380078D4" />
+
+                    <SolidColorBrush x:Key="AppTextPrimaryBrush" Color="#E4000000" />
+                    <SolidColorBrush x:Key="AppTextSecondaryBrush" Color="#9E000000" />
+                    <SolidColorBrush x:Key="AppTextTertiaryBrush" Color="#72000000" />
+                    <SolidColorBrush x:Key="PrivacyAccentBrush" Color="#7C3AED" />
+
+                    <SolidColorBrush x:Key="CautionActionBtnBgBrush" Color="#FFFDF5" />
+                    <SolidColorBrush x:Key="CautionActionBtnHoverBgBrush" Color="#FEF3C7" />
+                    <SolidColorBrush x:Key="CautionActionBtnPressedBgBrush" Color="#FDE68A" />
+                    <SolidColorBrush x:Key="CautionActionBtnBorderBrush" Color="#709D5D00" />
+                    <SolidColorBrush x:Key="CautionActionBtnHoverBorderBrush" Color="#B09D5D00" />
+
+                    <SolidColorBrush x:Key="PadlockBlueGlowBrush" Color="Transparent" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
 
@@ -129,18 +159,65 @@
             <FontFamily x:Key="ContentControlThemeFontFamily">Segoe UI Variable Text, Segoe UI</FontFamily>
             <FontFamily x:Key="AppMonospaceFont">Cascadia Code, Consolas</FontFamily>
 
-            <!-- Subtle Optical LED & Padlock Glow Brushes -->
+            <!-- Subtle Optical LED Glow Brush -->
             <RadialGradientBrush x:Key="SubtleLedGlowBrush" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
                 <GradientStop Color="#456CCB5F" Offset="0.0" />
                 <GradientStop Color="#156CCB5F" Offset="0.48" />
                 <GradientStop Color="#006CCB5F" Offset="1.0" />
             </RadialGradientBrush>
 
-            <RadialGradientBrush x:Key="PadlockBlueGlowBrush" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
-                <GradientStop Color="#5500A2FF" Offset="0.0" />
-                <GradientStop Color="#1800A2FF" Offset="0.52" />
-                <GradientStop Color="#0000A2FF" Offset="1.0" />
-            </RadialGradientBrush>
+            <!-- Theme-Aware Sidebar Caution Action Button -->
+            <Style x:Key="CautionActionButtonStyle" TargetType="Button">
+                <Setter Property="Height" Value="24" />
+                <Setter Property="Padding" Value="8,0" />
+                <Setter Property="FontSize" Value="11" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="CornerRadius" Value="5" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Background" Value="{ThemeResource CautionActionBtnBgBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CautionActionBtnBorderBrush}" />
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <ContentPresenter x:Name="ContentPresenter"
+                                              Background="{TemplateBinding Background}"
+                                              BorderBrush="{TemplateBinding BorderBrush}"
+                                              BorderThickness="{TemplateBinding BorderThickness}"
+                                              CornerRadius="{TemplateBinding CornerRadius}"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              Padding="{TemplateBinding Padding}"
+                                              HorizontalContentAlignment="Center"
+                                              VerticalContentAlignment="Center">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="ContentPresenter.Background" Value="{ThemeResource CautionActionBtnHoverBgBrush}" />
+                                                <Setter Target="ContentPresenter.BorderBrush" Value="{ThemeResource CautionActionBtnHoverBorderBrush}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="ContentPresenter.Background" Value="{ThemeResource CautionActionBtnPressedBgBrush}" />
+                                                <Setter Target="ContentPresenter.BorderBrush" Value="{ThemeResource CautionActionBtnBorderBrush}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="ContentPresenter.Opacity" Value="0.55" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </ContentPresenter>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
 
             <!-- Native Windows 11 Elevated Stop Button (Theme-aware Light/Dark + crisp Disabled state) -->
             <Style x:Key="Win11StopButtonStyle" TargetType="Button">

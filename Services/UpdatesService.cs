@@ -28,7 +28,8 @@ public readonly record struct UpdateCheckOutcome(
 /// </summary>
 public static class UpdatesService
 {
-    public const string CurrentAppVersion = "v1.5.0";
+    public const string CurrentAppVersion = "v1.5.1";
+    public const string AppRepo = "fordikus/RouteUtility-FK";
     private const string DefaultFlowsealVersion = "v2.0.0";
     private const string DefaultCoreVersion = "v72.13";
     private const string DefaultCore2Version = "v1.0.8";
@@ -43,9 +44,10 @@ public static class UpdatesService
         "general (ALT).bat", "general (ALT2).bat", "general (ALT3).bat", "general (ALT4).bat",
         "general (ALT5).bat", "general (ALT6).bat", "general (ALT7).bat", "general (ALT8).bat",
         "general (ALT9).bat", "general (ALT10).bat", "general (ALT11).bat", "general (ALT12).bat",
-        "general (ALT13).bat", "general (EXP).bat",
+        "general (ALT13).bat", "general (ALT14).bat", "general (EXP).bat",
         "general (FAKE TLS AUTO).bat", "general (FAKE TLS AUTO ALT).bat",
         "general (FAKE TLS AUTO ALT2).bat", "general (FAKE TLS AUTO ALT3).bat",
+        "general (FAKE TLS AUTO ALT4).bat",
         "general (SIMPLE FAKE).bat", "general (SIMPLE FAKE ALT).bat", "general (SIMPLE FAKE ALT2).bat"
     ];
 
@@ -64,8 +66,7 @@ public static class UpdatesService
         {
             Timeout = TimeSpan.FromSeconds(5)
         };
-        client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "ZapretFK/1.5.0");
-        client.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "application/vnd.github.v3+json");
+        client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "ZapretFK/1.5.1");
         return client;
     }
 
@@ -144,7 +145,7 @@ public static class UpdatesService
                     string? parsedArgs = ExtractWinwsArgsFromBat(body);
                     if (!string.IsNullOrWhiteSpace(parsedArgs))
                     {
-                        strategies[Path.GetFileNameWithoutExtension(batPath)] = parsedArgs;
+                        strategies[WinwsService.NormalizeStrategyName(Path.GetFileNameWithoutExtension(batPath))] = parsedArgs;
                     }
                 }
             }
@@ -163,7 +164,7 @@ public static class UpdatesService
                         string? parsedArgs = ExtractWinwsArgsFromBat(body);
                         if (!string.IsNullOrWhiteSpace(parsedArgs))
                         {
-                            strategies[Path.GetFileNameWithoutExtension(batName)] = parsedArgs;
+                            strategies[WinwsService.NormalizeStrategyName(Path.GetFileNameWithoutExtension(batName))] = parsedArgs;
                         }
                     }
                     catch
@@ -387,15 +388,14 @@ public static class UpdatesService
 
     public static async Task<UpdateCheckOutcome> CheckAppUpdateAsync(CancellationToken ct = default)
     {
-        const string repo = "fordikus130/Zapret-FK";
-        var res = await FetchLatestReleaseTagAsync(repo, ct).ConfigureAwait(false);
+        var res = await FetchLatestReleaseTagAsync(AppRepo, ct).ConfigureAwait(false);
         if (!res.Ok || string.IsNullOrEmpty(res.Tag))
         {
             string msg = res.HttpStatus == 404
-                ? $"Релизы в {repo} не опубликованы (HTTP 404)"
+                ? $"Релизы в {AppRepo} пока не опубликованы"
                 : (res.HttpStatus > 0
-                    ? $"Ошибка проверки {repo} (HTTP {res.HttpStatus})"
-                    : $"Не удалось связаться с {repo}");
+                    ? $"Ошибка проверки {AppRepo} (HTTP {res.HttpStatus})"
+                    : $"Не удалось связаться с {AppRepo}");
             return new UpdateCheckOutcome(false, false, CurrentAppVersion, CurrentAppVersion, msg, res.CheckedUrl);
         }
 
@@ -431,8 +431,10 @@ public static class UpdatesService
         CancellationToken ct)
     {
         string releasesUrl = $"https://github.com/{repo}/releases";
+        string tagsUrl = $"https://github.com/{repo}/tags";
         int lastStatus = 0;
 
+        // 1. Lightweight redirect check on /releases/latest (no API rate limit)
         try
         {
             using var headReq = new HttpRequestMessage(HttpMethod.Head, $"https://github.com/{repo}/releases/latest");
@@ -440,10 +442,11 @@ public static class UpdatesService
             lastStatus = (int)headRes.StatusCode;
             if ((int)headRes.StatusCode is >= 300 and < 400 && headRes.Headers.Location != null)
             {
-                Match m = Regex.Match(headRes.Headers.Location.ToString(), @"/releases/tag/([^/?#]+)");
+                string loc = headRes.Headers.Location.ToString();
+                Match m = Regex.Match(loc, @"/releases/tag/([^/?#]+)");
                 if (m.Success)
                 {
-                    return (true, 200, m.Groups[1].Value, releasesUrl);
+                    return (true, 200, Uri.UnescapeDataString(m.Groups[1].Value), releasesUrl);
                 }
             }
         }
@@ -451,11 +454,54 @@ public static class UpdatesService
         {
         }
 
+        // 2. GitHub Atom feeds (/releases.atom, then /tags.atom) — zero API rate limit (never hits 403)
+        foreach ((string feedUrl, string targetUrl) in new[]
+        {
+            ($"https://github.com/{repo}/releases.atom", releasesUrl),
+            ($"https://github.com/{repo}/tags.atom", tagsUrl)
+        })
+        {
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Get, feedUrl);
+                req.Headers.TryAddWithoutValidation("Accept", "application/atom+xml, application/xml, text/xml");
+                using HttpResponseMessage feedRes = await client.SendAsync(req, ct).ConfigureAwait(false);
+                if (feedRes.IsSuccessStatusCode)
+                {
+                    string xml = await feedRes.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+                    Match tagLinkMatch = Regex.Match(xml, @"/releases/tag/([^""'<\s?#]+)");
+                    if (tagLinkMatch.Success)
+                    {
+                        return (true, 200, Uri.UnescapeDataString(tagLinkMatch.Groups[1].Value), targetUrl);
+                    }
+                    Match entryIdMatch = Regex.Match(xml, @"<entry>[\s\S]*?<id>[^<]*/([^/<]+)</id>");
+                    if (entryIdMatch.Success)
+                    {
+                        return (true, 200, Uri.UnescapeDataString(entryIdMatch.Groups[1].Value), targetUrl);
+                    }
+                    // Valid feed for an existing repo that simply has 0 releases/tags yet
+                    if (xml.Contains("<feed", StringComparison.OrdinalIgnoreCase) &&
+                        feedUrl.EndsWith("/tags.atom", StringComparison.Ordinal))
+                    {
+                        return (false, 404, null, releasesUrl);
+                    }
+                }
+                else if ((int)feedRes.StatusCode == 404)
+                {
+                    lastStatus = 404;
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        // 3. Fallback to GitHub REST API only if web/atom checks couldn't resolve
         try
         {
-            using HttpResponseMessage apiRes = await client
-                .GetAsync($"https://api.github.com/repos/{repo}/releases/latest", ct)
-                .ConfigureAwait(false);
+            using var apiReq = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/releases/latest");
+            apiReq.Headers.TryAddWithoutValidation("Accept", "application/vnd.github.v3+json");
+            using HttpResponseMessage apiRes = await client.SendAsync(apiReq, ct).ConfigureAwait(false);
             lastStatus = (int)apiRes.StatusCode;
             if (apiRes.IsSuccessStatusCode)
             {
@@ -471,12 +517,12 @@ public static class UpdatesService
         {
         }
 
-        // Fallback to Git tags if releases endpoint returned 404 (tag-only repos)
+        // Fallback to Git tags API if releases endpoint returned 404 (tag-only repos)
         try
         {
-            using HttpResponseMessage tagsRes = await client
-                .GetAsync($"https://api.github.com/repos/{repo}/tags?per_page=1", ct)
-                .ConfigureAwait(false);
+            using var tagsReq = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{repo}/tags?per_page=1");
+            tagsReq.Headers.TryAddWithoutValidation("Accept", "application/vnd.github.v3+json");
+            using HttpResponseMessage tagsRes = await client.SendAsync(tagsReq, ct).ConfigureAwait(false);
             if (tagsRes.IsSuccessStatusCode)
             {
                 byte[] bytes = await tagsRes.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
@@ -486,7 +532,7 @@ public static class UpdatesService
                     JsonElement first = doc.RootElement[0];
                     if (first.TryGetProperty("name", out JsonElement nameEl))
                     {
-                        return (true, (int)tagsRes.StatusCode, nameEl.GetString(), $"https://github.com/{repo}/tags");
+                        return (true, (int)tagsRes.StatusCode, nameEl.GetString(), tagsUrl);
                     }
                 }
             }

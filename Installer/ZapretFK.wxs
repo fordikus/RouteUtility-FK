@@ -1,7 +1,7 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package Name="Zapret FK"
            Manufacturer="fordikus"
-           Version="1.5.0"
+           Version="1.5.1"
            UpgradeCode="B7E912C4-3F45-4D82-A170-6C9F4B8E2311"
            Scope="perMachine">
     <MajorUpgrade DowngradeErrorMessage="Более новая версия Zapret FK уже установлена." />

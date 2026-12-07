@@ -1,14 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Security;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Security.Authentication;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Win32;
 
 namespace ZapretFK.Services;
 
@@ -35,6 +38,9 @@ public static class DnsService
         ("comss", "comss.one", "92.223.65.56", "92.223.65.57")
     ];
 
+    [DllImport("dnsapi.dll", EntryPoint = "DnsFlushResolverCache")]
+    private static extern uint DnsFlushResolverCacheNative();
+
     public static async Task<DnsStatusInfo> GetActiveDnsInfoAsync()
     {
         string adapterName = DetectPrimaryAdapterName();
@@ -43,12 +49,19 @@ public static class DnsService
         bool isDhcp = false;
         if (!string.IsNullOrEmpty(adapterName))
         {
-            string safeAdapter = SanitizeAdapterName(adapterName);
-            CommandResult netshRes = await ProcessRunner.RunHiddenAsync(
-                "netsh.exe",
-                $"interface ipv4 show dnsservers name=\"{safeAdapter}\"",
-                3000).ConfigureAwait(false);
-            isDhcp = netshRes.StdOut.Contains("DHCP", StringComparison.OrdinalIgnoreCase);
+            if (TryReadAdapterDhcpFromRegistryOrNic(adapterName, out bool regDhcp))
+            {
+                isDhcp = regDhcp;
+            }
+            else
+            {
+                string safeAdapter = SanitizeAdapterName(adapterName);
+                CommandResult netshRes = await ProcessRunner.RunHiddenAsync(
+                    "netsh.exe",
+                    $"interface ipv4 show dnsservers name=\"{safeAdapter}\"",
+                    2500).ConfigureAwait(false);
+                isDhcp = netshRes.StdOut.Contains("DHCP", StringComparison.OrdinalIgnoreCase);
+            }
         }
 
         bool isRouterOrLocalDns = servers.Length == 0 || servers.Any(static s =>
@@ -89,12 +102,28 @@ public static class DnsService
         string targetAdapter = SanitizeAdapterName(string.IsNullOrWhiteSpace(adapterName) ? DetectPrimaryAdapterName() : adapterName);
 
         string setCmd = $"interface ipv4 set dnsservers name=\"{targetAdapter}\" source=static address={primary.Trim()} register=primary validate=no";
-        CommandResult res = await ProcessRunner.RunHiddenAsync("netsh.exe", setCmd, 4000).ConfigureAwait(false);
+        string? addCmd = hasSecondary
+            ? $"interface ipv4 add dnsservers name=\"{targetAdapter}\" address={secondary!.Trim()} index=2 validate=no"
+            : null;
 
+        if (ProcessRunner.IsAdministrator())
+        {
+            bool batchOk = addCmd != null
+                ? await RunNetshBatchAsync(new[] { setCmd, addCmd }).ConfigureAwait(false)
+                : (await ProcessRunner.RunHiddenAsync("netsh.exe", setCmd, 4000).ConfigureAwait(false)).Ok;
+
+            if (batchOk)
+            {
+                await FlushDnsAsync().ConfigureAwait(false);
+                return (true, targetAdapter, null);
+            }
+        }
+
+        CommandResult res = await ProcessRunner.RunHiddenAsync("netsh.exe", setCmd, 4000).ConfigureAwait(false);
         if (!res.Ok)
         {
-            string fullCmd = hasSecondary
-                ? $"/c netsh {setCmd} && netsh interface ipv4 add dnsservers name=\"{targetAdapter}\" address={secondary!.Trim()} index=2 validate=no && ipconfig /flushdns"
+            string fullCmd = addCmd != null
+                ? $"/c netsh {setCmd} && netsh {addCmd} && ipconfig /flushdns"
                 : $"/c netsh {setCmd} && ipconfig /flushdns";
             bool elevatedOk = await ProcessRunner.RunElevatedAsync("cmd.exe", fullCmd).ConfigureAwait(false);
             return elevatedOk
@@ -102,14 +131,81 @@ public static class DnsService
                 : (false, targetAdapter, string.IsNullOrEmpty(res.StdErr) ? res.StdOut : res.StdErr);
         }
 
-        if (hasSecondary)
+        if (addCmd != null)
         {
-            string addCmd = $"interface ipv4 add dnsservers name=\"{targetAdapter}\" address={secondary!.Trim()} index=2 validate=no";
             await ProcessRunner.RunHiddenAsync("netsh.exe", addCmd, 4000).ConfigureAwait(false);
         }
 
         await FlushDnsAsync().ConfigureAwait(false);
         return (true, targetAdapter, null);
+    }
+
+    private static async Task<bool> RunNetshBatchAsync(string[] commands)
+    {
+        try
+        {
+            using var proc = new Process
+            {
+                StartInfo = new ProcessStartInfo("netsh.exe")
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardInput = true,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true
+                }
+            };
+            if (!proc.Start())
+            {
+                return false;
+            }
+
+            foreach (string cmd in commands)
+            {
+                await proc.StandardInput.WriteLineAsync(cmd).ConfigureAwait(false);
+            }
+            await proc.StandardInput.WriteLineAsync("bye").ConfigureAwait(false);
+            proc.StandardInput.Close();
+
+            using var cts = new CancellationTokenSource(4000);
+            await proc.WaitForExitAsync(cts.Token).ConfigureAwait(false);
+            return proc.ExitCode == 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static bool TryReadAdapterDhcpFromRegistryOrNic(string adapterName, out bool isDhcp)
+    {
+        isDhcp = false;
+        try
+        {
+            NetworkInterface? nic = NetworkInterface.GetAllNetworkInterfaces()
+                .FirstOrDefault(n => string.Equals(n.Name, adapterName, StringComparison.OrdinalIgnoreCase));
+            if (nic == null)
+            {
+                return false;
+            }
+
+            string guid = nic.Id;
+            if (!string.IsNullOrWhiteSpace(guid))
+            {
+                using RegistryKey? key = Registry.LocalMachine.OpenSubKey(
+                    $@"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\{guid}");
+                if (key != null)
+                {
+                    string staticNs = (key.GetValue("NameServer")?.ToString() ?? string.Empty).Trim();
+                    isDhcp = string.IsNullOrEmpty(staticNs);
+                    return true;
+                }
+            }
+        }
+        catch
+        {
+        }
+        return false;
     }
 
     public static async Task<(bool Success, string AdapterName, string? Error)> ResetToDhcpAsync(string? adapterName = null)
@@ -132,7 +228,18 @@ public static class DnsService
 
     public static async Task<bool> FlushDnsAsync()
     {
-        CommandResult res = await ProcessRunner.RunHiddenAsync("ipconfig.exe", "/flushdns", 3000).ConfigureAwait(false);
+        try
+        {
+            if (DnsFlushResolverCacheNative() != 0)
+            {
+                return true;
+            }
+        }
+        catch
+        {
+        }
+
+        CommandResult res = await ProcessRunner.RunHiddenAsync("ipconfig.exe", "/flushdns", 2500).ConfigureAwait(false);
         return res.Ok;
     }
 

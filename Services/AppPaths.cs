@@ -89,7 +89,11 @@ public static class AppPaths
         var defaults = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase)
         {
             ["quic_initial_www_google_com.bin"] = new byte[620],
+            ["quic_initial_www_google_com_2.bin"] = new byte[1250],
+            ["quic_initial_www_google_com_3.bin"] = new byte[1200],
             ["tls_clienthello_www_google_com.bin"] = tlsHello,
+            ["tls_clienthello_www_google_com_2.bin"] = tlsHello,
+            ["tls_clienthello_www_google_com_3.bin"] = tlsHello,
             ["tls_clienthello_max_ru.bin"] = tlsHello,
             ["tls_clienthello_4pda_to.bin"] = tlsHello,
             ["ACTIVE_DISCORD_UDP.bin"] = new byte[1200],

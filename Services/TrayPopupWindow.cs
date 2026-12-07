@@ -225,7 +225,7 @@ internal sealed class TrayPopupWindow : Window
         _outerBorder.Width = double.NaN;
         _outerBorder.Height = double.NaN;
         _outerBorder.Measure(new Windows.Foundation.Size(360.0, 900.0));
-        double dipWidth = Math.Clamp(Math.Ceiling(_outerBorder.DesiredSize.Width), _isSubmenu ? 176.0 : 235.0, 340.0);
+        double dipWidth = Math.Clamp(Math.Ceiling(_outerBorder.DesiredSize.Width), _isSubmenu ? 160.0 : 185.0, 300.0);
         double dipHeight = Math.Clamp(Math.Ceiling(_outerBorder.DesiredSize.Height), 48.0, 680.0);
 
         double dpiScale = Math.Max(1.0, GetDpiForWindow(Hwnd) / 96.0);

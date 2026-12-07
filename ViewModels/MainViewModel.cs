@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -28,9 +29,11 @@ public partial class MainViewModel : ObservableObject
     private CancellationTokenSource? _listSaveCts;
     private int _pendingListSaveTabIndex = -1;
     private CancellationTokenSource? _hostsSaveCts;
+    private CancellationTokenSource? _restartCoalesceCts;
     private string? _pendingHostsSnapshot;
     private bool _isSuppressingHostsAutoSave;
     private bool _isRefreshingTgStats;
+    private bool _isProbingTgConnectivity;
     private long _lastTgDaemonLogSeq;
     private Action<bool>? _setWindowVisibleCallback;
     private bool _backendInitialized;
@@ -142,7 +145,7 @@ public partial class MainViewModel : ObservableObject
     private bool isAdmin = ProcessRunner.IsAdministrator();
 
     [ObservableProperty]
-    private string currentStrategy = "general (ALT11)";
+    private string currentStrategy = "general ALT11";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsNotAutoSelectingStrategy))]
@@ -183,12 +186,12 @@ public partial class MainViewModel : ObservableObject
     public double ZapretControlOpacity => IsForeignZapretBannerVisible ? 0.48 : 1.0;
     public bool CanUseStrategyControls => IsNotAutoSelectingStrategy && IsZapretControlEnabled;
     public string AutoSelectButtonText => IsAutoSelectingStrategy
-        ? "Подбор стратегии..."
-        : "Автоподбор оптимальной стратегии";
+        ? L("Подбор стратегии...", "Selecting strategy...")
+        : L("Автоподбор оптимальной стратегии", "Auto-select best strategy");
 
     public string StrategyStatusLineText => !string.IsNullOrWhiteSpace(AutoSelectStatusText)
         ? AutoSelectStatusText
-        : "Текущий рабочий пресет параметров ядра winws";
+        : L("Текущий рабочий пресет параметров ядра winws", "Active winws engine preset");
 
     [ObservableProperty]
     private bool isVpnAlertVisible;
@@ -277,27 +280,27 @@ public partial class MainViewModel : ObservableObject
     public ObservableCollection<string> StrategyPresets { get; } = new()
     {
         "general",
-        "general (ALT)",
-        "general (ALT2)",
-        "general (ALT3)",
-        "general (ALT4)",
-        "general (ALT5)",
-        "general (ALT6)",
-        "general (ALT7)",
-        "general (ALT8)",
-        "general (ALT9)",
-        "general (ALT10)",
-        "general (ALT11)",
-        "general (ALT12)",
-        "general (ALT13)",
-        "general (EXP)",
-        "general (FAKE TLS AUTO)",
-        "general (FAKE TLS AUTO ALT)",
-        "general (FAKE TLS AUTO ALT2)",
-        "general (FAKE TLS AUTO ALT3)",
-        "general (SIMPLE FAKE)",
-        "general (SIMPLE FAKE ALT)",
-        "general (SIMPLE FAKE ALT2)"
+        "general ALT",
+        "general ALT2",
+        "general ALT3",
+        "general ALT4",
+        "general ALT5",
+        "general ALT6",
+        "general ALT7",
+        "general ALT8",
+        "general ALT9",
+        "general ALT10",
+        "general ALT11",
+        "general ALT12",
+        "general ALT13",
+        "general EXP",
+        "general FAKE TLS AUTO",
+        "general FAKE TLS AUTO ALT",
+        "general FAKE TLS AUTO ALT2",
+        "general FAKE TLS AUTO ALT3",
+        "general SIMPLE FAKE",
+        "general SIMPLE FAKE ALT",
+        "general SIMPLE FAKE ALT2"
     };
 
     public ObservableCollection<LogEntry> LogItems { get; } = new();
@@ -361,7 +364,9 @@ public partial class MainViewModel : ObservableObject
     private bool isRestartingInternet;
 
     public bool IsNotRestartingInternet => !IsRestartingInternet;
-    public string RestartInternetButtonText => IsRestartingInternet ? "Перезапуск..." : "Перезапустить интернет";
+    public string RestartInternetButtonText => IsRestartingInternet
+        ? L("Перезапуск...", "Restarting...")
+        : L("Перезапустить интернет", "Restart network");
 
     public ObservableCollection<DiagnosticServiceItem> DiagnosticServices { get; } = new()
     {
@@ -386,8 +391,8 @@ public partial class MainViewModel : ObservableObject
             int total = DiagnosticServices.Count;
             int ok = DiagnosticServices.Count(s => s.IsReachable);
             return total > 0 && ok == total
-                ? "Все узлы в сети"
-                : $"{ok}/{total} узлов доступно";
+                ? L("Все узлы в сети", "All nodes online")
+                : L($"{ok}/{total} узлов доступно", $"{ok}/{total} nodes online");
         }
     }
 
@@ -397,10 +402,21 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TgProxyStatusText))]
     [NotifyPropertyChangedFor(nameof(CanStartTgProxy))]
+    [NotifyPropertyChangedFor(nameof(CanStopTgProxy))]
     private bool isTgProxyRunning;
 
-    public bool CanStartTgProxy => !IsTgProxyRunning;
-    public string TgProxyStatusText => IsTgProxyRunning ? "Запущен" : "Остановлен";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanStartTgProxy))]
+    [NotifyPropertyChangedFor(nameof(CanStopTgProxy))]
+    [NotifyPropertyChangedFor(nameof(CanRestartTgProxy))]
+    private bool isTgProxyBusy;
+
+    public bool CanStartTgProxy => !IsTgProxyRunning && !IsTgProxyBusy;
+    public bool CanStopTgProxy => IsTgProxyRunning && !IsTgProxyBusy;
+    public bool CanRestartTgProxy => !IsTgProxyBusy;
+    public string TgProxyStatusText => IsTgProxyRunning
+        ? L("Запущен", "Running")
+        : L("Остановлен", "Stopped");
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TgProxyAddressText))]
@@ -425,11 +441,35 @@ public partial class MainViewModel : ObservableObject
     public string TgProxyAddressText => $"{TgHost}:{TgPort}";
     public string TgProxyLink => TgWsProxyService.BuildTgLink(TgHost, TgPort, TgSecret, TgFakeTlsDomain);
 
+    [ObservableProperty] private int tgDcPingMs = -1;
+    [ObservableProperty] private string tgDcPingText = "—";
+    [ObservableProperty] private string tgDcEndpoint = "DC2 · 149.154.167.220";
+    [ObservableProperty] private string tgWsStatusText = "Проверка...";
+    [ObservableProperty] private int tgWsSeverity = 1;
+    [ObservableProperty] private string tgWsHostLabel = "kws2.web.telegram.org";
+
+    public string TgRouteValueText => TgNoDirect
+        ? L($"Только CF · пул {TgPoolSize} · {TgBufferKb} КБ", $"CF only · pool {TgPoolSize} · {TgBufferKb} KB")
+        : (TgCfProxyFallback
+            ? L($"Прямой WS + CF · пул {TgPoolSize} · {TgBufferKb} КБ", $"Direct WS + CF · pool {TgPoolSize} · {TgBufferKb} KB")
+            : L($"Прямой WS · пул {TgPoolSize} · {TgBufferKb} КБ", $"Direct WS · pool {TgPoolSize} · {TgBufferKb} KB"));
+
     [ObservableProperty] private bool tgAutoStart = true;
-    [ObservableProperty] private bool tgCfProxyFallback = true;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TgRouteValueText))]
+    private bool tgCfProxyFallback = true;
+
     [ObservableProperty] private string tgDcIps = "2:149.154.167.220, 4:149.154.167.220";
-    [ObservableProperty] private int tgPoolSize = 4;
-    [ObservableProperty] private int tgBufferKb = 256;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TgRouteValueText))]
+    private int tgPoolSize = 4;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TgRouteValueText))]
+    private int tgBufferKb = 256;
+
     [ObservableProperty] private string tgCfDomains = string.Empty;
     [ObservableProperty] private string tgWorkerDomains = string.Empty;
 
@@ -440,10 +480,19 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool tgForceTestDc = false;
     [ObservableProperty] private bool tgProxyProtocol = false;
     [ObservableProperty] private bool tgNoSecure = false;
-    [ObservableProperty] private bool tgNoDirect = false;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TgRouteValueText))]
+    private bool tgNoDirect = false;
 
     [ObservableProperty] private string tgBannerMessage = string.Empty;
     [ObservableProperty] private bool isTgBannerOpen;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TgBannerSeverity))]
+    private bool isTgBannerError;
+
+    public InfoBarSeverity TgBannerSeverity => IsTgBannerError ? InfoBarSeverity.Error : InfoBarSeverity.Success;
 
     // =====================================================================
     // 5. DNS State
@@ -502,7 +551,7 @@ public partial class MainViewModel : ObservableObject
         {
             string[] lines = (HostsText ?? string.Empty).Split(new[] { "\r\n", "\r", "\n" }, StringSplitOptions.None);
             int entries = lines.Count(l => !string.IsNullOrWhiteSpace(l) && !l.TrimStart().StartsWith('#'));
-            return $"Стр: {lines.Length}  ·  Записей: {entries}";
+            return L($"Стр: {lines.Length}  ·  Записей: {entries}", $"Lines: {lines.Length}  ·  Entries: {entries}");
         }
     }
 
@@ -655,12 +704,16 @@ public partial class MainViewModel : ObservableObject
         try
         {
             SettingsService.LoadInto(this);
-            CoreUpdateStatus = $"Установлена версия ядра ({UpdatesService.ReadLocalCoreVersion(_winwsService.IsCurrentEngineV2())})";
+            CoreUpdateStatus = L(
+                $"Установлена версия ядра ({UpdatesService.ReadLocalCoreVersion(_winwsService.IsCurrentEngineV2())})",
+                $"Installed engine version ({UpdatesService.ReadLocalCoreVersion(_winwsService.IsCurrentEngineV2())})");
         }
         finally
         {
             _isLoadingSettings = false;
         }
+
+        ApplyLanguageRefresh();
 
         PropertyChanged += (_, e) =>
         {
@@ -673,7 +726,6 @@ public partial class MainViewModel : ObservableObject
         };
 
         LoadHostsFromSystem(force: true);
-        AppendLog("", $"Загружен пресет стратегии: {CurrentStrategy}", LogLevel.Info);
     }
 
     public async Task InitializeBackendAsync(DispatcherQueue uiDispatcher, Action<bool>? setWindowVisibleCallback = null)
@@ -921,6 +973,9 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(DiagnosticsSummaryText));
     }
 
+    private bool? _lastTrayRunning;
+    private bool? _lastTrayVpn;
+
     private void StartStatusPollLoop()
     {
         if (_statusPollTimer != null || _uiDispatcher == null)
@@ -929,10 +984,10 @@ public partial class MainViewModel : ObservableObject
         }
 
         _statusPollTimer = _uiDispatcher.CreateTimer();
-        _statusPollTimer.Interval = TimeSpan.FromMilliseconds(3500);
+        _statusPollTimer.Interval = TimeSpan.FromMilliseconds(5000);
         _statusPollTimer.Tick += async (_, _) =>
         {
-            if (_isSyncingStatusSnapshot)
+            if (_isSyncingStatusSnapshot || !App.IsMainWindowVisibleAndRestored())
             {
                 return;
             }
@@ -968,8 +1023,8 @@ public partial class MainViewModel : ObservableObject
         if (snap.VpnActive)
         {
             VpnAlertSubtitle = string.IsNullOrWhiteSpace(snap.VpnReason)
-                ? "Может мешать работе Zapret"
-                : $"{snap.VpnReason} — может мешать работе Zapret";
+                ? L("Может мешать работе Zapret", "May interfere with Zapret")
+                : L($"{snap.VpnReason} — может мешать работе Zapret", $"{snap.VpnReason} — may interfere with Zapret");
             if (!_vpnDismissedThisSession)
             {
                 IsVpnAlertVisible = true;
@@ -981,7 +1036,12 @@ public partial class MainViewModel : ObservableObject
             IsVpnAlertVisible = false;
         }
 
-        App.TrayService?.UpdateStatus(IsZapretRunning, snap.VpnActive);
+        if (_lastTrayRunning != IsZapretRunning || _lastTrayVpn != snap.VpnActive)
+        {
+            _lastTrayRunning = IsZapretRunning;
+            _lastTrayVpn = snap.VpnActive;
+            App.TrayService?.UpdateStatus(IsZapretRunning, snap.VpnActive);
+        }
     }
 
     // =====================================================================
@@ -1341,8 +1401,65 @@ public partial class MainViewModel : ObservableObject
         AppendLog("", $"Автозапуск Telegram-прокси {(value ? "включён" : "выключен")}", LogLevel.Info);
     }
 
+    partial void OnTgAutoStartChanged(bool value)
+    {
+        if (_isLoadingSettings) return;
+        if (AutostartProxy != value)
+        {
+            AutostartProxy = value;
+        }
+    }
+
+    partial void OnTgCfProxyFallbackChanged(bool value)
+    {
+        if (_isLoadingSettings) return;
+        SettingsService.Save(this);
+        AppendLog("", L($"CF-прокси fallback {(value ? "включён" : "выключен")}", $"CF proxy fallback {(value ? "enabled" : "disabled")}"), LogLevel.Info);
+        if (IsTgProxyRunning)
+        {
+            _ = RestartTgProxyAsync();
+        }
+    }
+
+    partial void OnTgNoDirectChanged(bool value)
+    {
+        if (_isLoadingSettings) return;
+        if (value && !TgCfProxyFallback)
+        {
+            TgCfProxyFallback = true;
+            return;
+        }
+        SettingsService.Save(this);
+        AppendLog("", L(
+            $"Режим Telegram-прокси: {(value ? "только через CF" : "прямой WS + CF")}",
+            $"Telegram proxy mode: {(value ? "CF only" : "direct WS + CF")}"), LogLevel.Info);
+        if (IsTgProxyRunning)
+        {
+            _ = RestartTgProxyAsync();
+        }
+    }
+
     private async Task RestartZapretWithCurrentSettingsAsync()
     {
+        CancellationTokenSource cts;
+        CancellationTokenSource? old = _restartCoalesceCts;
+        _restartCoalesceCts = cts = new CancellationTokenSource();
+        try { old?.Cancel(); old?.Dispose(); } catch { }
+
+        try
+        {
+            await Task.Delay(75, cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (cts.IsCancellationRequested)
+        {
+            return;
+        }
+
         FlushPendingListSave();
         ZapretStatusSnapshot snap = await _winwsService.StartServiceAsync(
             CurrentStrategy,
@@ -1511,13 +1628,13 @@ public partial class MainViewModel : ObservableObject
             : new[]
             {
                 "general",
-                "general (ALT)",
-                "general (ALT2)",
-                "general (ALT5)",
-                "general (ALT7)",
-                "general (ALT9)",
-                "general (ALT11)",
-                "general (FAKE TLS AUTO)"
+                "general ALT",
+                "general ALT2",
+                "general ALT5",
+                "general ALT7",
+                "general ALT9",
+                "general ALT11",
+                "general FAKE TLS AUTO"
             };
 
         if (candidates.Count == 0)
@@ -1701,13 +1818,14 @@ public partial class MainViewModel : ObservableObject
         item.IsChecking = true;
         if (showCheckingText)
         {
-            item.StatusText = "Проверка...";
+            item.StatusText = L("Проверка...", "Checking...");
         }
 
         try
         {
             bool wasReachable = item.IsReachable;
-            bool wasFullOk = string.Equals(item.StatusText, "Доступен", StringComparison.Ordinal);
+            bool wasFullOk = string.Equals(item.StatusText, "Доступен", StringComparison.Ordinal) ||
+                             string.Equals(item.StatusText, "Available", StringComparison.Ordinal);
 
             EndpointProbeResult res = await DiagnosticsService.CheckDiagnosticItemAsync(item);
 
@@ -1739,8 +1857,8 @@ public partial class MainViewModel : ObservableObject
 
             item.LatencyMs = res.LatencyMs;
             item.IsReachable = res.Ok;
-            item.StatusText = res.StatusLabel;
-            item.LatencyText = res.LatencyLabel;
+            item.StatusText = LocalizeDiagnosticStatus(res.StatusLabel);
+            item.LatencyText = LocalizeDiagnosticLatency(res.LatencyLabel);
             OnPropertyChanged(nameof(DiagnosticsSummaryText));
         }
         finally
@@ -1779,11 +1897,11 @@ public partial class MainViewModel : ObservableObject
                 await Task.WhenAll(itemTasks.Append(dnsTask).Append(lossTask));
                 DnsPurityResult dnsRes = dnsTask.Result;
                 PacketLossResult lossRes = lossTask.Result;
-                DnsPurityStatus = dnsRes.StatusLabel;
-                DnsPurityDescription = dnsRes.Description;
+                DnsPurityStatus = LocalizeDnsPurityStatus(dnsRes.StatusLabel);
+                DnsPurityDescription = LocalizeDnsPurityDesc(dnsRes.Description);
                 DnsPuritySeverity = dnsRes.Severity;
-                PacketLossStatus = lossRes.StatusLabel;
-                PacketLossDescription = lossRes.Description;
+                PacketLossStatus = LocalizePacketLossStatus(lossRes.StatusLabel);
+                PacketLossDescription = LocalizePacketLossDesc(lossRes.Description);
                 PacketLossSeverity = lossRes.Severity;
                 _lastFullDiagnosticsTick = Environment.TickCount64;
             }
@@ -2013,7 +2131,9 @@ public partial class MainViewModel : ObservableObject
             RunOnUi(() =>
             {
                 IsTgProxyRunning = running;
-                TgProxyConnectionsText = $"{stats.ConnectionsActive} акт. / {stats.ConnectionsTotal} всего";
+                TgProxyConnectionsText = L(
+                    $"{stats.ConnectionsActive} акт. / {stats.ConnectionsTotal} всего",
+                    $"{stats.ConnectionsActive} active / {stats.ConnectionsTotal} total");
                 TgProxyTrafficText = $"{FormatHumanBytes(stats.BytesUp)} ↑ {FormatHumanBytes(stats.BytesDown)} ↓";
 
                 if (nextSeq > _lastTgDaemonLogSeq)
@@ -2035,60 +2155,147 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
+    public void RefreshTgProxyConnectivity() => _ = RefreshTgProxyConnectivityAsync();
+
+    public async Task RefreshTgProxyConnectivityAsync()
+    {
+        if (_isProbingTgConnectivity)
+        {
+            return;
+        }
+        _isProbingTgConnectivity = true;
+        try
+        {
+            TgProxyConfig cfg = BuildCurrentTgProxyConfig();
+            TgConnectivityProbe probe = await TgWsProxyService.ProbeConnectivityAsync(cfg).ConfigureAwait(false);
+
+            RunOnUi(() =>
+            {
+                TgDcEndpoint = probe.DcEndpoint;
+                TgDcPingMs = probe.DcReachable ? probe.DcPingMs : 9999;
+                TgDcPingText = probe.DcReachable
+                    ? L($"{probe.DcPingMs} мс", $"{probe.DcPingMs} ms")
+                    : L("Таймаут", "Timeout");
+
+                TgWsHostLabel = probe.WsHost;
+                if (probe.WsReachable)
+                {
+                    TgWsSeverity = 0;
+                    TgWsStatusText = L($"Доступен · {probe.WsPingMs} мс", $"Online · {probe.WsPingMs} ms");
+                }
+                else if (TgCfProxyFallback)
+                {
+                    TgWsSeverity = 1;
+                    TgWsStatusText = L("Блок · CF fallback", "Blocked · CF fallback");
+                }
+                else
+                {
+                    TgWsSeverity = 2;
+                    TgWsStatusText = L("Недоступен", "Offline");
+                }
+            });
+        }
+        catch
+        {
+        }
+        finally
+        {
+            _isProbingTgConnectivity = false;
+        }
+    }
+
     [RelayCommand]
     private Task StartTgProxyAsync() => StartTgProxyAsync(silentIfRunning: false);
 
     private async Task StartTgProxyAsync(bool silentIfRunning)
     {
-        if (silentIfRunning)
+        if (IsTgProxyBusy)
         {
-            var existing = await TgProxyDaemonClient.QueryStatsAsync(350);
-            if (existing.Reachable && existing.Stats.IsRunning)
+            return;
+        }
+
+        IsTgProxyBusy = true;
+        try
+        {
+            if (silentIfRunning)
             {
-                await RefreshTgProxyStatsAsync();
+                var existing = await TgProxyDaemonClient.QueryStatsAsync(350);
+                if (existing.Reachable && existing.Stats.IsRunning)
+                {
+                    await RefreshTgProxyStatsAsync();
+                    IsTgBannerOpen = false;
+                    return;
+                }
+            }
+
+            _lastTgDaemonLogSeq = 0;
+            var (ok, err) = await TgProxyDaemonClient.StartDaemonAsync(BuildCurrentTgProxyConfig());
+            await RefreshTgProxyStatsAsync();
+
+            if (!ok)
+            {
+                ShowTgBanner(err ?? L($"Не удалось запустить прокси на {TgProxyAddressText}", $"Failed to start proxy on {TgProxyAddressText}"), isError: true);
+            }
+            else
+            {
                 IsTgBannerOpen = false;
-                return;
             }
         }
-
-        _lastTgDaemonLogSeq = 0;
-        var (ok, err) = await TgProxyDaemonClient.StartDaemonAsync(BuildCurrentTgProxyConfig());
-        await RefreshTgProxyStatsAsync();
-
-        if (!ok)
+        finally
         {
-            ShowTgBanner(err ?? $"Не удалось запустить прокси на {TgProxyAddressText}");
-        }
-        else
-        {
-            IsTgBannerOpen = false;
-            AppendLog("", $"Telegram прокси запущен в фоне ({TgProxyAddressText})", LogLevel.Success);
+            IsTgProxyBusy = false;
         }
     }
 
     [RelayCommand]
     private async Task StopTgProxyAsync()
     {
-        await TgProxyDaemonClient.StopDaemonAsync();
-        await RefreshTgProxyStatsAsync();
-        IsTgBannerOpen = false;
-        AppendLog("", "Telegram прокси остановлен", LogLevel.Info);
+        if (IsTgProxyBusy)
+        {
+            return;
+        }
+
+        IsTgProxyBusy = true;
+        try
+        {
+            await TgProxyDaemonClient.StopDaemonAsync();
+            await RefreshTgProxyStatsAsync();
+            IsTgBannerOpen = false;
+            AppendLog("", "Telegram прокси остановлен", LogLevel.Info);
+        }
+        finally
+        {
+            IsTgProxyBusy = false;
+        }
     }
 
     [RelayCommand]
     private async Task RestartTgProxyAsync()
     {
-        _lastTgDaemonLogSeq = 0;
-        var (ok, err) = await TgProxyDaemonClient.RestartDaemonAsync(BuildCurrentTgProxyConfig());
-        await RefreshTgProxyStatsAsync();
-        if (!ok)
+        if (IsTgProxyBusy)
         {
-            ShowTgBanner(err ?? $"Ошибка перезапуска на {TgProxyAddressText}");
+            return;
         }
-        else
+
+        IsTgProxyBusy = true;
+        try
         {
-            IsTgBannerOpen = false;
-            AppendLog("", $"Telegram прокси перезапущен ({TgProxyAddressText})", LogLevel.Success);
+            _lastTgDaemonLogSeq = 0;
+            var (ok, err) = await TgProxyDaemonClient.RestartDaemonAsync(BuildCurrentTgProxyConfig());
+            await RefreshTgProxyStatsAsync();
+            if (!ok)
+            {
+                ShowTgBanner(err ?? L($"Ошибка перезапуска на {TgProxyAddressText}", $"Restart error on {TgProxyAddressText}"), isError: true);
+            }
+            else
+            {
+                IsTgBannerOpen = false;
+                AppendLog("", $"Telegram прокси перезапущен ({TgProxyAddressText})", LogLevel.Success);
+            }
+        }
+        finally
+        {
+            IsTgProxyBusy = false;
         }
     }
 
@@ -2104,8 +2311,20 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void CopyTgLink()
     {
-        CopyTextToClipboard(TgProxyLink);
-        ShowTgBanner("Ссылка быстрого подключения скопирована в буфер обмена");
+        bool copied = CopyTextToClipboard(TgProxyLink);
+        if (copied)
+        {
+            ShowTgBanner(L("Ссылка быстрого подключения скопирована в буфер обмена", "Quick connection link copied to clipboard"));
+        }
+        else
+        {
+            ShowTgBanner(L("Не удалось записать ссылку в буфер обмена", "Failed to copy link to clipboard"), isError: true);
+        }
+    }
+
+    public void NotifyTgOpenFailed()
+    {
+        ShowTgBanner(L("Не удалось открыть Telegram Desktop. Скопируйте ссылку и вставьте её в Telegram.", "Could not open Telegram Desktop. Copy the link and paste it into Telegram."), isError: true);
     }
 
     [RelayCommand]
@@ -2501,8 +2720,8 @@ public partial class MainViewModel : ObservableObject
                     InstalledFlowsealVersion = newVer;
                     SettingsService.Save(this);
                     ReloadStrategiesAndRestartIfRunning();
-                    FlowsealUpdateStatus = $"Обновлено до {newVer}";
-                    FlowsealActionButtonText = "Проверить";
+                    FlowsealUpdateStatus = LocalizeUpdateStatus($"Обновлено до {newVer}");
+                    FlowsealActionButtonText = L("Проверить", "Check");
                     _latestUpdates["flowseal"] = new UpdateCheckOutcome(true, false, newVer, newVer, FlowsealUpdateStatus, null);
                 }
                 else
@@ -2542,8 +2761,8 @@ public partial class MainViewModel : ObservableObject
                             InstalledFlowsealVersion = newVer;
                             SettingsService.Save(this);
                             ReloadStrategiesAndRestartIfRunning();
-                            FlowsealUpdateStatus = $"Обновлено до {newVer}";
-                            FlowsealActionButtonText = "Проверить";
+                            FlowsealUpdateStatus = LocalizeUpdateStatus($"Обновлено до {newVer}");
+                            FlowsealActionButtonText = L("Проверить", "Check");
                             _latestUpdates["flowseal"] = new UpdateCheckOutcome(true, false, newVer, newVer, FlowsealUpdateStatus, null);
                         }
                         else
@@ -2568,8 +2787,8 @@ public partial class MainViewModel : ObservableObject
                             InstalledFlowsealVersion = newVer;
                             SettingsService.Save(this);
                             ReloadStrategiesAndRestartIfRunning();
-                            FlowsealUpdateStatus = $"Обновлено до {newVer}";
-                            FlowsealActionButtonText = "Проверить";
+                            FlowsealUpdateStatus = LocalizeUpdateStatus($"Обновлено до {newVer}");
+                            FlowsealActionButtonText = L("Проверить", "Check");
                             _latestUpdates["flowseal"] = new UpdateCheckOutcome(true, false, newVer, newVer, FlowsealUpdateStatus, null);
                         }
                     }
@@ -2653,25 +2872,56 @@ public partial class MainViewModel : ObservableObject
     private void ApplyUpdateOutcome(string key, UpdateCheckOutcome outcome)
     {
         _latestUpdates[key] = outcome;
+        string checkLabel = L("Проверить", "Check");
         switch (key)
         {
             case "flowseal":
-                FlowsealUpdateStatus = outcome.StatusText;
-                FlowsealActionButtonText = outcome.HasUpdate ? "Обновить" : "Проверить";
+                FlowsealUpdateStatus = LocalizeUpdateStatus(outcome.StatusText);
+                FlowsealActionButtonText = outcome.HasUpdate ? L("Обновить", "Update") : checkLabel;
                 break;
             case "core":
-                CoreUpdateStatus = outcome.StatusText;
-                CoreActionButtonText = outcome.HasUpdate ? "Скачать" : "Проверить";
+                CoreUpdateStatus = LocalizeUpdateStatus(outcome.StatusText);
+                CoreActionButtonText = outcome.HasUpdate ? L("Скачать", "Download") : checkLabel;
                 break;
             case "tg":
-                TgProxyUpdateStatus = outcome.StatusText;
-                TgProxyActionButtonText = outcome.HasUpdate ? "Скачать" : "Проверить";
+                TgProxyUpdateStatus = LocalizeUpdateStatus(outcome.StatusText);
+                TgProxyActionButtonText = outcome.HasUpdate ? L("Скачать", "Download") : checkLabel;
                 break;
             case "app":
-                AppUpdateStatus = outcome.StatusText;
-                AppActionButtonText = outcome.HasUpdate ? "Скачать" : "Проверить";
+                AppUpdateStatus = LocalizeUpdateStatus(outcome.StatusText);
+                AppActionButtonText = outcome.HasUpdate ? L("Скачать", "Download") : checkLabel;
                 break;
         }
+    }
+
+    private string LocalizeUpdateStatus(string status)
+    {
+        if (!IsEnglish || string.IsNullOrEmpty(status))
+        {
+            return status;
+        }
+
+        if (status.StartsWith("Установлена последняя версия ", StringComparison.Ordinal))
+            return "Up to date " + status["Установлена последняя версия ".Length..];
+        if (status.StartsWith("Доступна новая версия Zapret FK ", StringComparison.Ordinal))
+            return "New Zapret FK version available: " + status["Доступна новая версия Zapret FK ".Length..];
+        if (status.StartsWith("Доступна версия ядра ", StringComparison.Ordinal))
+            return status.Replace("Доступна версия ядра ", "Engine update available: ").Replace("текущая ", "current ");
+        if (status.StartsWith("Доступно обновление протокола ", StringComparison.Ordinal))
+            return status.Replace("Доступно обновление протокола ", "Protocol update available: ").Replace("текущая ", "current ");
+        if (status.StartsWith("Доступно обновление ", StringComparison.Ordinal))
+            return status.Replace("Доступно обновление ", "Update available: ").Replace("текущая ", "current ");
+        if (status.StartsWith("Обновлено до ", StringComparison.Ordinal))
+            return "Updated to " + status["Обновлено до ".Length..].Replace(" стратегий)", " strategies)");
+        if (status.StartsWith("Релизы в ", StringComparison.Ordinal))
+            return status.Replace("Релизы в ", "No releases published in ").Replace(" пока не опубликованы", " yet").Replace(" не опубликованы", " yet");
+        if (status.StartsWith("Ошибка проверки ", StringComparison.Ordinal))
+            return status.Replace("Ошибка проверки ", "Check failed for ");
+        if (status.StartsWith("Не удалось проверить ", StringComparison.Ordinal))
+            return status.Replace("Не удалось проверить ", "Failed to check ").Replace("(проверьте сеть)", "(check network)");
+        if (status.StartsWith("Не удалось связаться с ", StringComparison.Ordinal))
+            return status.Replace("Не удалось связаться с ", "Could not reach ");
+        return status;
     }
 
     private void ReloadStrategiesAndRestartIfRunning()
@@ -2714,42 +2964,42 @@ public partial class MainViewModel : ObservableObject
             IsAllUpdatesVerifiedUpToDate = false;
             if (IsCheckingUpdates)
             {
-                UpdatesHeroTitle = "Проверка наличия обновлений...";
+                UpdatesHeroTitle = L("Проверка наличия обновлений...", "Checking for updates...");
                 return;
             }
 
             var activeComponents = new List<string>(4);
-            if (IsCheckingFlowseal) activeComponents.Add("Основной Zapret");
-            if (IsCheckingCore) activeComponents.Add("Ядро Zapret");
-            if (IsCheckingTgProxy) activeComponents.Add("Telegram Прокси");
+            if (IsCheckingFlowseal) activeComponents.Add(L("Основной Zapret", "Core Zapret"));
+            if (IsCheckingCore) activeComponents.Add(L("Ядро Zapret", "Zapret Engine"));
+            if (IsCheckingTgProxy) activeComponents.Add(L("Telegram Прокси", "Telegram Proxy"));
             if (IsCheckingApp) activeComponents.Add("Zapret FK");
 
             UpdatesHeroTitle = activeComponents.Count > 0
-                ? $"Проверка обновления: {string.Join(", ", activeComponents)}..."
-                : "Проверка наличия обновлений...";
+                ? L($"Проверка обновления: {string.Join(", ", activeComponents)}...", $"Checking update: {string.Join(", ", activeComponents)}...")
+                : L("Проверка наличия обновлений...", "Checking for updates...");
             return;
         }
 
-        UpdatesLastCheckText = $"Время последней проверки: сегодня, {DateTime.Now:HH:mm}";
+        UpdatesLastCheckText = L($"Время последней проверки: сегодня, {DateTime.Now:HH:mm}", $"Last checked: today, {DateTime.Now:HH:mm}");
         bool anyAvailable = _latestUpdates.Values.Any(v => v.HasUpdate);
         bool anyFailed = _latestUpdates.Values.Any(v => !v.Success);
 
         if (anyAvailable)
         {
             IsAllUpdatesVerifiedUpToDate = false;
-            UpdatesHeroTitle = "Доступны обновления компонентов";
+            UpdatesHeroTitle = L("Доступны обновления компонентов", "Component updates available");
         }
         else if (anyFailed || _latestUpdates.Count < 4)
         {
             IsAllUpdatesVerifiedUpToDate = false;
             UpdatesHeroTitle = anyFailed
-                ? "Часть компонентов не удалось проверить"
-                : "Проверка обновлений";
+                ? L("Часть компонентов не удалось проверить", "Some components failed to check")
+                : L("Проверка обновлений", "Check for updates");
         }
         else
         {
             IsAllUpdatesVerifiedUpToDate = true;
-            UpdatesHeroTitle = "У вас установлены все последние обновления";
+            UpdatesHeroTitle = L("У вас установлены все последние обновления", "You are up to date");
         }
 
         RefreshSidebarUpdateBanner();
@@ -2761,7 +3011,7 @@ public partial class MainViewModel : ObservableObject
         if (_latestUpdates.TryGetValue("flowseal", out UpdateCheckOutcome f) && f.HasUpdate)
             availableParts.Add($"Flowseal {f.LatestVersion}");
         if (_latestUpdates.TryGetValue("core", out UpdateCheckOutcome c) && c.HasUpdate)
-            availableParts.Add($"Ядро {c.LatestVersion}");
+            availableParts.Add(L($"Ядро {c.LatestVersion}", $"Engine {c.LatestVersion}"));
         if (_latestUpdates.TryGetValue("tg", out UpdateCheckOutcome t) && t.HasUpdate)
             availableParts.Add($"TG {t.LatestVersion}");
         if (_latestUpdates.TryGetValue("app", out UpdateCheckOutcome a) && a.HasUpdate)
@@ -2769,10 +3019,10 @@ public partial class MainViewModel : ObservableObject
 
         if (availableParts.Count > 0)
         {
-            SidebarUpdateBannerTitle = "Доступно обновление";
+            SidebarUpdateBannerTitle = L("Доступно обновление", "Update available");
             SidebarUpdateBannerText = availableParts.Count == 1
-                ? $"{availableParts[0]} · Открыть"
-                : $"{availableParts.Count} комп. ({availableParts[0]}...)";
+                ? $"{availableParts[0]} · {L("Открыть", "Open")}"
+                : L($"{availableParts.Count} комп. ({availableParts[0]}...)", $"{availableParts.Count} items ({availableParts[0]}...)");
             if (!_updateBannerDismissedThisSession)
             {
                 IsSidebarUpdateBannerVisible = true;
@@ -2854,21 +3104,65 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    public static void CopyTextToClipboard(string text)
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool OpenClipboard(IntPtr hWndNewOwner);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool CloseClipboard();
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool EmptyClipboard();
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern IntPtr SetClipboardData(uint uFormat, IntPtr hMem);
+
+    public static bool CopyTextToClipboard(string text)
     {
+        string value = text ?? string.Empty;
         try
         {
             var pkg = new DataPackage();
-            pkg.SetText(text ?? string.Empty);
+            pkg.SetText(value);
             Clipboard.SetContent(pkg);
+            Clipboard.Flush();
+            return true;
         }
         catch
         {
         }
+
+        // Win32 fallback for elevated desktop sessions where WinRT Clipboard.SetContent fails
+        const uint CF_UNICODETEXT = 13;
+        try
+        {
+            if (OpenClipboard(IntPtr.Zero))
+            {
+                try
+                {
+                    EmptyClipboard();
+                    IntPtr hGlobal = Marshal.StringToHGlobalUni(value);
+                    if (SetClipboardData(CF_UNICODETEXT, hGlobal) != IntPtr.Zero)
+                    {
+                        return true;
+                    }
+                    Marshal.FreeHGlobal(hGlobal);
+                }
+                finally
+                {
+                    CloseClipboard();
+                }
+            }
+        }
+        catch
+        {
+        }
+
+        return false;
     }
 
-    private void ShowTgBanner(string message)
+    private void ShowTgBanner(string message, bool isError = false)
     {
+        IsTgBannerError = isError;
         TgBannerMessage = message;
         IsTgBannerOpen = true;
     }

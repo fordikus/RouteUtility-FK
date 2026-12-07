@@ -4,7 +4,7 @@ set "DOTNET_ROOT=%LOCALAPPDATA%\Microsoft\dotnet"
 set "PATH=%LOCALAPPDATA%\Microsoft\dotnet;%LOCALAPPDATA%\Microsoft\dotnet\tools;%ProgramFiles(x86)%\Inno Setup 6;%ProgramFiles%\Inno Setup 6;%LOCALAPPDATA%\Programs\Inno Setup 6;%PATH%"
 cd /d "%~dp0.."
 
-echo [0/2] Rebuilding Release x64 with latest Winws 2 changes...
+echo [0/2] Rebuilding Release x64 v1.5.1...
 call build.bat --no-pause
 if errorlevel 1 (
     echo Build failed! Aborting installer packaging.
@@ -29,7 +29,7 @@ if errorlevel 1 (
     echo Installing WiX Toolset via dotnet tool...
     dotnet tool install --global wix --version 5.*
 )
-wix build "Installer\ZapretFK.wxs" -arch x64 -o "Release\ZapretFK-v1.5.0-x64.msi"
+wix build "Installer\ZapretFK.wxs" -b Installer -arch x64 -o "Release\ZapretFK-v1.5.1-x64.msi"
 if errorlevel 1 echo [WARN] .MSI build failed.
 
 echo.

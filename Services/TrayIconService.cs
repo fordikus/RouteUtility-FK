@@ -107,7 +107,10 @@ public sealed class TrayIconService : IDisposable
             return;
         }
 
-        string tip = $"Zapret FK — {(isRunning ? "Запущен" : "Остановлен")}{(vpnActive ? " (VPN активен)" : "")}";
+        bool en = _vm.IsEnglish;
+        string stateLabel = isRunning ? (en ? "Running" : "Запущен") : (en ? "Stopped" : "Остановлен");
+        string vpnSuffix = vpnActive ? (en ? " (VPN active)" : " (VPN активен)") : string.Empty;
+        string tip = $"Zapret FK — {stateLabel}{vpnSuffix}";
         if (tip.Length > 127) tip = tip[..127];
 
         bool stateChanged = isRunning != _lastRunningState;
@@ -295,23 +298,24 @@ public sealed class TrayIconService : IDisposable
         bool isDark = ResolveIsDarkTheme();
         ApplyNativeMenuTheme(isDark);
 
+        bool en = _vm.IsEnglish;
         bool running = _vm.IsZapretRunning;
         bool canControl = _vm.IsZapretControlEnabled;
         bool vpnActive = _vm.IsVpnAlertVisible;
         string statusText = _vm.IsForeignZapretBannerVisible
-            ? "Занят сторонним процессом"
+            ? (en ? "External" : "Сторонний")
             : (running
-                ? (vpnActive ? "\U0001F7E2 Работает (VPN активен)" : "\U0001F7E2 Работает")
-                : (vpnActive ? "Остановлен (VPN активен)" : "Остановлен"));
+                ? (vpnActive ? (en ? "Running · VPN" : "Работает · VPN") : (en ? "Running" : "Работает"))
+                : (vpnActive ? (en ? "Stopped · VPN" : "Остановлен · VPN") : (en ? "Stopped" : "Остановлен")));
 
         var entries = new List<TrayMenuEntry>
         {
-            TrayMenuEntry.Header($"Zapret FK: {statusText}"),
+            TrayMenuEntry.Header($"Zapret: {statusText}"),
             TrayMenuEntry.Separator(),
-            TrayMenuEntry.Action("Открыть окно", _showWindow),
-            TrayMenuEntry.Action("Запустить", () => _vm.ToggleZapretCommand.Execute(null), enabled: canControl && !running),
-            TrayMenuEntry.Action("Перезапустить", () => _vm.RestartZapretCommand.Execute(null), enabled: canControl),
-            TrayMenuEntry.Action("Остановить", () => _vm.ToggleZapretCommand.Execute(null), enabled: canControl && running)
+            TrayMenuEntry.Action(en ? "Open window" : "Открыть окно", _showWindow),
+            TrayMenuEntry.Action(en ? "Start" : "Запустить", () => _vm.ToggleZapretCommand.Execute(null), enabled: canControl && !running),
+            TrayMenuEntry.Action(en ? "Restart" : "Перезапустить", () => _vm.RestartZapretCommand.Execute(null), enabled: canControl),
+            TrayMenuEntry.Action(en ? "Stop" : "Остановить", () => _vm.ToggleZapretCommand.Execute(null), enabled: canControl && running)
         };
 
         var submenus = new List<TrayMenuEntry>();
@@ -328,12 +332,18 @@ public sealed class TrayIconService : IDisposable
                     isChecked: string.Equals(captured, _vm.CurrentStrategy, StringComparison.Ordinal),
                     isToggle: false));
             }
-            submenus.Add(TrayMenuEntry.Submenu("Стратегии", stratItems));
+            submenus.Add(TrayMenuEntry.Submenu(en ? "Strategies" : "Стратегии", stratItems));
         }
 
         if (_vm.TraySubmenuGameFilter)
         {
-            (int Idx, string Label)[] gfItems = [(0, "Отключен"), (1, "TCP и UDP"), (2, "Только TCP"), (3, "Только UDP")];
+            (int Idx, string Label)[] gfItems =
+            [
+                (0, en ? "Off" : "Отключен"),
+                (1, en ? "TCP & UDP" : "TCP и UDP"),
+                (2, en ? "TCP only" : "Только TCP"),
+                (3, en ? "UDP only" : "Только UDP")
+            ];
             var items = new List<TrayMenuEntry>();
             foreach (var item in gfItems)
             {
@@ -345,50 +355,65 @@ public sealed class TrayIconService : IDisposable
 
         if (_vm.TraySubmenuIpsetFilter)
         {
-            (int Idx, string Label)[] ipItems = [(0, "Отключен"), (1, "Загруженный"), (2, "Все IP-адреса")];
+            (int Idx, string Label)[] ipItems =
+            [
+                (0, en ? "Off" : "Отключен"),
+                (1, en ? "Loaded" : "Загруженный"),
+                (2, en ? "All IPs" : "Все IP-адреса")
+            ];
             var items = new List<TrayMenuEntry>();
             foreach (var item in ipItems)
             {
                 int idx = item.Idx;
                 items.Add(TrayMenuEntry.Action(item.Label, () => _vm.IpSetFilterIndex = idx, isChecked: _vm.IpSetFilterIndex == idx, isToggle: false));
             }
-            submenus.Add(TrayMenuEntry.Submenu("IPSet фильтр", items));
+            submenus.Add(TrayMenuEntry.Submenu(en ? "IPSet filter" : "IPSet фильтр", items));
         }
 
         if (_vm.TraySubmenuOpen)
         {
-            string[] sections = ["Главная", "Диагностика", "Телеграм прокси", "DNS", "Hosts", "Обновления", "Настройки", "О приложении"];
+            (string Tag, string Label)[] sections =
+            [
+                ("Главная", _vm.NavHomeLabel),
+                ("Диагностика", _vm.NavDiagnosticsLabel),
+                ("Телеграм прокси", _vm.NavTgProxyLabel),
+                ("DNS", _vm.NavDnsLabel),
+                ("Hosts", _vm.NavHostsLabel),
+                ("Обновления", _vm.NavUpdatesLabel),
+                ("Настройки", _vm.NavSettingsLabel),
+                ("О приложении", _vm.NavAboutLabel)
+            ];
             var items = new List<TrayMenuEntry>();
-            foreach (string sec in sections)
+            foreach (var sec in sections)
             {
-                string captured = sec;
-                items.Add(TrayMenuEntry.Action(captured, () =>
+                string capturedTag = sec.Tag;
+                items.Add(TrayMenuEntry.Action(sec.Label, () =>
                 {
                     _showWindow();
-                    _navigateSection(captured);
+                    _navigateSection(capturedTag);
                 }));
             }
-            submenus.Add(TrayMenuEntry.Submenu("Открыть раздел", items));
+            submenus.Add(TrayMenuEntry.Submenu(en ? "Open section" : "Открыть раздел", items));
         }
 
         if (_vm.TrayTools)
         {
-            submenus.Add(TrayMenuEntry.Submenu("Инструменты", new List<TrayMenuEntry>
+            submenus.Add(TrayMenuEntry.Submenu(en ? "Tools" : "Инструменты", new List<TrayMenuEntry>
             {
-                TrayMenuEntry.Action("Папка bin", () => OpenFolder(AppPaths.BinDir)),
-                TrayMenuEntry.Action("Папка lists", () => OpenFolder(AppPaths.ListsDir)),
-                TrayMenuEntry.Action("Скопировать журнал работы", () => _vm.CopyLogsCommand.Execute(null))
+                TrayMenuEntry.Action(en ? "bin folder" : "Папка bin", () => OpenFolder(AppPaths.BinDir)),
+                TrayMenuEntry.Action(en ? "lists folder" : "Папка lists", () => OpenFolder(AppPaths.ListsDir)),
+                TrayMenuEntry.Action(en ? "Copy activity log" : "Скопировать журнал работы", () => _vm.CopyLogsCommand.Execute(null))
             }));
         }
 
         if (_vm.TrayQuickSettings)
         {
-            submenus.Add(TrayMenuEntry.Submenu("Быстрые настройки", new List<TrayMenuEntry>
+            submenus.Add(TrayMenuEntry.Submenu(en ? "Quick options" : "Быстрые настройки", new List<TrayMenuEntry>
             {
-                TrayMenuEntry.Action("Автозапуск winws", () => _vm.AutostartWinws = !_vm.AutostartWinws, isChecked: _vm.AutostartWinws, isToggle: true),
-                TrayMenuEntry.Action("Автозапуск программы", () => _vm.AutostartApp = !_vm.AutostartApp, isChecked: _vm.AutostartApp, isToggle: true),
-                TrayMenuEntry.Action("Автозапуск прокси", () => _vm.AutostartProxy = !_vm.AutostartProxy, isChecked: _vm.AutostartProxy, isToggle: true),
-                TrayMenuEntry.Action("Запуск свёрнутым в трей", () => _vm.StartMinimized = !_vm.StartMinimized, isChecked: _vm.StartMinimized, isToggle: true)
+                TrayMenuEntry.Action(en ? "winws autostart" : "Автозапуск winws", () => _vm.AutostartWinws = !_vm.AutostartWinws, isChecked: _vm.AutostartWinws, isToggle: true),
+                TrayMenuEntry.Action(en ? "App autostart" : "Автозапуск программы", () => _vm.AutostartApp = !_vm.AutostartApp, isChecked: _vm.AutostartApp, isToggle: true),
+                TrayMenuEntry.Action(en ? "Proxy autostart" : "Автозапуск прокси", () => _vm.AutostartProxy = !_vm.AutostartProxy, isChecked: _vm.AutostartProxy, isToggle: true),
+                TrayMenuEntry.Action(en ? "Start minimized" : "Запуск свёрнутым в трей", () => _vm.StartMinimized = !_vm.StartMinimized, isChecked: _vm.StartMinimized, isToggle: true)
             }));
         }
 
@@ -399,7 +424,7 @@ public sealed class TrayIconService : IDisposable
         }
 
         entries.Add(TrayMenuEntry.Separator());
-        entries.Add(TrayMenuEntry.Action("Выход", _exitApplication));
+        entries.Add(TrayMenuEntry.Action(en ? "Exit" : "Выход", _exitApplication));
 
         IntPtr rootMenu = CreatePopupMenu();
         if (rootMenu == IntPtr.Zero)

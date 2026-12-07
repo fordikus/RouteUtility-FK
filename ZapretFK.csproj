@@ -20,7 +20,7 @@
         <RootNamespace>ZapretFK</RootNamespace>
 
         <!-- App Options -->
-        <Version>1.5.0</Version>
+        <Version>1.5.1</Version>
         <AssemblyTitle>Zapret FK</AssemblyTitle>
         <ApplicationIcon>Assets\app-icon.ico</ApplicationIcon>
         <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>

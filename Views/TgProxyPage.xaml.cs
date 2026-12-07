@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Windows.System;
@@ -9,6 +10,7 @@ namespace ZapretFK.Views;
 public sealed partial class TgProxyPage : Page
 {
     private DispatcherTimer? _statsTimer;
+    private int _probeTickCounter;
 
     public MainViewModel ViewModel => App.MainViewModel;
 
@@ -17,12 +19,20 @@ public sealed partial class TgProxyPage : Page
         InitializeComponent();
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
+        ActualThemeChanged += (_, _) => DispatcherQueue?.TryEnqueue(() => ViewModel.RefreshTgProxyConnectivity());
     }
 
     public void OnPageActivated()
     {
+        _probeTickCounter = 0;
         ViewModel.RefreshTgProxyStats();
+        ViewModel.RefreshTgProxyConnectivity();
         StartStatsTimer();
+    }
+
+    public void OnPageDeactivated()
+    {
+        _statsTimer?.Stop();
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -39,12 +49,17 @@ public sealed partial class TgProxyPage : Page
     {
         if (_statsTimer == null)
         {
-            _statsTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1500) };
+            _statsTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2000) };
             _statsTimer.Tick += (_, _) =>
             {
-                if (Visibility == Visibility.Visible)
+                if (Visibility == Visibility.Visible && App.IsMainWindowVisibleAndRestored())
                 {
                     ViewModel.RefreshTgProxyStats();
+                    _probeTickCounter++;
+                    if (_probeTickCounter % 2 == 0)
+                    {
+                        ViewModel.RefreshTgProxyConnectivity();
+                    }
                 }
             };
         }
@@ -56,15 +71,34 @@ public sealed partial class TgProxyPage : Page
 
     private async void BtnOpenTelegram_Click(object sender, RoutedEventArgs e)
     {
+        string link = ViewModel.TgProxyLink;
+        if (!Uri.TryCreate(link, UriKind.Absolute, out Uri? uri))
+        {
+            ViewModel.NotifyTgOpenFailed();
+            return;
+        }
+
+        // ShellExecute handles custom tg:// protocol cleanly even from elevated Admin processes
         try
         {
-            if (Uri.TryCreate(ViewModel.TgProxyLink, UriKind.Absolute, out Uri? uri))
+            Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+            return;
+        }
+        catch
+        {
+        }
+
+        try
+        {
+            bool opened = await Launcher.LaunchUriAsync(uri);
+            if (!opened)
             {
-                await Launcher.LaunchUriAsync(uri);
+                ViewModel.NotifyTgOpenFailed();
             }
         }
         catch
         {
+            ViewModel.NotifyTgOpenFailed();
         }
     }
 
@@ -72,28 +106,29 @@ public sealed partial class TgProxyPage : Page
     {
         var list = new StackPanel { Spacing = 8 };
 
+        bool en = ViewModel.IsEnglish;
         void RebuildRows()
         {
             list.Children.Clear();
-            list.Children.Add(BuildToggleRow("Запускать прокси вместе с приложением", ViewModel.TgAutoStart, v => ViewModel.TgAutoStart = v));
-            list.Children.Add(BuildToggleRow("CF-прокси fallback", ViewModel.TgCfProxyFallback, v => ViewModel.TgCfProxyFallback = v));
-            list.Children.Add(BuildNumberRow("Порт прослушивания (применится после перезапуска)", ViewModel.TgPort, 1, 65535, v => ViewModel.TgPort = (int)v));
-            list.Children.Add(BuildTextRow("Адрес прослушивания", ViewModel.TgHost, "127.0.0.1", v => ViewModel.TgHost = v));
-            list.Children.Add(BuildTextRow("IP дата-центров Telegram", ViewModel.TgDcIps, "2:149.154.167.220...", v => ViewModel.TgDcIps = v));
-            list.Children.Add(BuildNumberRow("Размер пула WebSocket", ViewModel.TgPoolSize, 0, 32, v => ViewModel.TgPoolSize = (int)v));
-            list.Children.Add(BuildNumberRow("Буфер сокета (КБ)", ViewModel.TgBufferKb, 4, 4096, v => ViewModel.TgBufferKb = (int)v));
-            list.Children.Add(BuildTextRow("Свои CF-домены", ViewModel.TgCfDomains, "example.com, example.org", v => ViewModel.TgCfDomains = v));
-            list.Children.Add(BuildTextRow("CF Worker-домены", ViewModel.TgWorkerDomains, "worker.example.workers.dev", v => ViewModel.TgWorkerDomains = v));
-            list.Children.Add(BuildTextRow("FakeTLS-домен", ViewModel.TgFakeTlsDomain, "example.com", v => ViewModel.TgFakeTlsDomain = v));
-            list.Children.Add(BuildToggleRow("Только тестовые DC", ViewModel.TgForceTestDc, v => ViewModel.TgForceTestDc = v));
-            list.Children.Add(BuildToggleRow("PROXY-протокол", ViewModel.TgProxyProtocol, v => ViewModel.TgProxyProtocol = v));
-            list.Children.Add(BuildToggleRow("Отключить TLS для CF (порт 80)", ViewModel.TgNoSecure, v => ViewModel.TgNoSecure = v));
-            list.Children.Add(BuildToggleRow("Без прямых подключений к DC (только CF)", ViewModel.TgNoDirect, v => ViewModel.TgNoDirect = v));
+            list.Children.Add(BuildToggleRow(en ? "Start proxy with application" : "Запускать прокси вместе с приложением", ViewModel.TgAutoStart, v => ViewModel.TgAutoStart = v));
+            list.Children.Add(BuildToggleRow(en ? "CF proxy fallback" : "CF-прокси fallback", ViewModel.TgCfProxyFallback, v => ViewModel.TgCfProxyFallback = v));
+            list.Children.Add(BuildNumberRow(en ? "Listening port (applied after restart)" : "Порт прослушивания (применится после перезапуска)", ViewModel.TgPort, 1, 65535, v => ViewModel.TgPort = (int)v));
+            list.Children.Add(BuildTextRow(en ? "Listening address" : "Адрес прослушивания", ViewModel.TgHost, "127.0.0.1", v => ViewModel.TgHost = v));
+            list.Children.Add(BuildTextRow(en ? "Telegram DC IPs" : "IP дата-центров Telegram", ViewModel.TgDcIps, "2:149.154.167.220...", v => ViewModel.TgDcIps = v));
+            list.Children.Add(BuildNumberRow(en ? "WebSocket pool size" : "Размер пула WebSocket", ViewModel.TgPoolSize, 0, 32, v => ViewModel.TgPoolSize = (int)v));
+            list.Children.Add(BuildNumberRow(en ? "Socket buffer (KB)" : "Буфер сокета (КБ)", ViewModel.TgBufferKb, 4, 4096, v => ViewModel.TgBufferKb = (int)v));
+            list.Children.Add(BuildTextRow(en ? "Custom CF domains" : "Свои CF-домены", ViewModel.TgCfDomains, "example.com, example.org", v => ViewModel.TgCfDomains = v));
+            list.Children.Add(BuildTextRow(en ? "CF Worker domains" : "CF Worker-домены", ViewModel.TgWorkerDomains, "worker.example.workers.dev", v => ViewModel.TgWorkerDomains = v));
+            list.Children.Add(BuildTextRow(en ? "FakeTLS domain" : "FakeTLS-домен", ViewModel.TgFakeTlsDomain, "example.com", v => ViewModel.TgFakeTlsDomain = v));
+            list.Children.Add(BuildToggleRow(en ? "Test DCs only" : "Только тестовые DC", ViewModel.TgForceTestDc, v => ViewModel.TgForceTestDc = v));
+            list.Children.Add(BuildToggleRow(en ? "PROXY protocol" : "PROXY-протокол", ViewModel.TgProxyProtocol, v => ViewModel.TgProxyProtocol = v));
+            list.Children.Add(BuildToggleRow(en ? "Disable TLS for CF (port 80)" : "Отключить TLS для CF (порт 80)", ViewModel.TgNoSecure, v => ViewModel.TgNoSecure = v));
+            list.Children.Add(BuildToggleRow(en ? "No direct DC connections (CF only)" : "Без прямых подключений к DC (только CF)", ViewModel.TgNoDirect, v => ViewModel.TgNoDirect = v));
         }
 
         RebuildRows();
 
-        var resetBtn = new Button { Content = "Сбросить параметры по умолчанию", HorizontalAlignment = HorizontalAlignment.Left };
+        var resetBtn = new Button { Content = en ? "Reset to defaults" : "Сбросить параметры по умолчанию", HorizontalAlignment = HorizontalAlignment.Left };
         resetBtn.Click += (_, _) =>
         {
             ViewModel.ResetTgSettingsCommand.Execute(null);
@@ -114,9 +149,10 @@ public sealed partial class TgProxyPage : Page
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "Параметры Telegram Proxy",
+            RequestedTheme = ActualTheme,
+            Title = en ? "Telegram Proxy Settings" : "Параметры Telegram Proxy",
             Content = root,
-            CloseButtonText = "Готово",
+            CloseButtonText = en ? "Done" : "Готово",
             DefaultButton = ContentDialogButton.Close
         };
 

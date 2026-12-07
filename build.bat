@@ -28,7 +28,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
     "$src = 'bin\x64\Release\net8.0-windows10.0.19041.0\win-x64';" ^
     "$rel = 'Release';" ^
     "$portable = Join-Path $rel 'ZapretFK-Portable';" ^
-    "$zip = Join-Path $rel 'ZapretFK-v1.5.0-win-x64.zip';" ^
+    "$zip = Join-Path $rel 'ZapretFK-v1.5.1-win-x64.zip';" ^
     "if (Test-Path $portable) { Remove-Item $portable -Recurse -Force };" ^
     "if (Test-Path $zip) { Remove-Item $zip -Force };" ^
     "New-Item -ItemType Directory -Path $portable -Force | Out-Null;" ^
@@ -38,5 +38,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
     "Write-Host 'Ready:' (Resolve-Path $zip)"
 
 echo.
-echo Done! Upload Release\ZapretFK-v1.5.0-win-x64.zip to GitHub Releases.
+echo Done! Upload Release\ZapretFK-v1.5.1-win-x64.zip to GitHub Releases.
 if /I not "%~1"=="--no-pause" pause

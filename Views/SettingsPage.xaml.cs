@@ -71,13 +71,17 @@ public sealed partial class SettingsPage : Page
             return;
         }
 
+        bool en = ViewModel.IsEnglish;
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "Отключить аппаратное ускорение?",
-            Content = "Аппаратное ускорение использует GPU вашего устройства для плавной отрисовки интерфейса, переходов и прокрутки.\n\nЕсли отключить эту функцию, анимации будут упрощены, а интерфейс может работать менее плавно.",
-            PrimaryButtonText = "Всё равно отключить",
-            CloseButtonText = "Оставить включённым",
+            RequestedTheme = ActualTheme,
+            Title = en ? "Disable hardware acceleration?" : "Отключить аппаратное ускорение?",
+            Content = en
+                ? "Hardware acceleration uses your device GPU for smooth UI rendering, transitions, and scrolling.\n\nDisabling it simplifies animations and may reduce UI smoothness."
+                : "Аппаратное ускорение использует GPU вашего устройства для плавной отрисовки интерфейса, переходов и прокрутки.\n\nЕсли отключить эту функцию, анимации будут упрощены, а интерфейс может работать менее плавно.",
+            PrimaryButtonText = en ? "Disable anyway" : "Всё равно отключить",
+            CloseButtonText = en ? "Keep enabled" : "Оставить включённым",
             DefaultButton = ContentDialogButton.Close
         };
 
@@ -158,7 +162,9 @@ public sealed partial class SettingsPage : Page
         EmptySearchCard.Visibility = totalVisible == 0 ? Visibility.Visible : Visibility.Collapsed;
         if (totalVisible == 0)
         {
-            EmptySearchTitle.Text = $"По запросу «{trimmed}» ничего не найдено";
+            EmptySearchTitle.Text = ViewModel.L(
+                $"По запросу «{trimmed}» ничего не найдено",
+                $"No settings found for \"{trimmed}\"");
         }
     }
 }

@@ -29,6 +29,11 @@ public sealed partial class UpdatesPage : Page
         SyncLoaderAnimation();
     }
 
+    public void OnPageDeactivated()
+    {
+        StopLoaderAnimation();
+    }
+
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         ViewModel.PropertyChanged -= ViewModel_PropertyChanged;

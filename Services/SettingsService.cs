@@ -52,7 +52,7 @@ public static class SettingsService
             vm.ThemeIndex = Math.Clamp(ReadInt(root, "themeIndex", vm.ThemeIndex), 0, 2);
             vm.LanguageIndex = Math.Clamp(ReadInt(root, "languageIndex", vm.LanguageIndex), 0, 1);
 
-            string strategy = ReadString(root, "currentStrategy", vm.CurrentStrategy);
+            string strategy = WinwsService.NormalizeStrategyName(ReadString(root, "currentStrategy", vm.CurrentStrategy));
             if (!string.IsNullOrWhiteSpace(strategy) && vm.StrategyPresets.Contains(strategy))
             {
                 vm.CurrentStrategy = strategy;

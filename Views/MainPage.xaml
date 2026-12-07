@@ -142,8 +142,8 @@
                         Width="40" Height="34"
                         Margin="8,6,8,6"
                         Click="BtnTogglePane_Click"
-                        AutomationProperties.Name="Свернуть панель"
-                        ToolTipService.ToolTip="Свернуть или развернуть меню">
+                        AutomationProperties.Name="{x:Bind ViewModel.LTogglePaneTooltip, Mode=OneWay}"
+                        ToolTipService.ToolTip="{x:Bind ViewModel.LTogglePaneTooltip, Mode=OneWay}">
                     <StackPanel Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <Rectangle x:Name="HamBar1" Width="15" Height="1" RadiusX="0.5" RadiusY="0.5" Fill="{ThemeResource TextFillColorPrimaryBrush}" />
                         <Rectangle x:Name="HamBar2" Width="15" Height="1" RadiusX="0.5" RadiusY="0.5" Fill="{ThemeResource TextFillColorPrimaryBrush}" />
@@ -225,24 +225,14 @@
                                     <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
                                         <FontIcon Grid.Column="0" Glyph="&#xE72E;" FontSize="12.5"
                                                   Foreground="{ThemeResource StatusBadgeCautionFgBrush}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Text="Сторонний Zapret" FontSize="12" FontWeight="SemiBold"
+                                        <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.LForeignTitle, Mode=OneWay}" FontSize="12" FontWeight="SemiBold"
                                                    Foreground="{ThemeResource StatusBadgeCautionFgBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                     </Grid>
-                                    <TextBlock Text="Управление WinDivert занято другой копией" FontSize="11"
+                                    <TextBlock Text="{x:Bind ViewModel.LForeignDesc, Mode=OneWay}" FontSize="11"
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                                    <Button Content="Взять управление" Height="24" Padding="8,0" FontSize="11" FontWeight="SemiBold"
-                                            CornerRadius="5" HorizontalAlignment="Stretch"
-                                            Background="#26211A"
-                                            BorderBrush="#66F59E0B" BorderThickness="1"
-                                            Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                                            Command="{x:Bind ViewModel.TakeoverForeignZapretCommand}">
-                                        <Button.Resources>
-                                            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#332B20" />
-                                            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#1E1A15" />
-                                            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#99F59E0B" />
-                                            <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#66F59E0B" />
-                                        </Button.Resources>
-                                    </Button>
+                                    <Button Content="{x:Bind ViewModel.LForeignTakeoverBtn, Mode=OneWay}"
+                                            Style="{StaticResource CautionActionButtonStyle}"
+                                            Command="{x:Bind ViewModel.TakeoverForeignZapretCommand}" />
                                 </StackPanel>
                             </Border>
                         </Grid>
@@ -257,29 +247,19 @@
                                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
                                         <FontIcon Grid.Column="0" Glyph="&#xE7BA;" FontSize="12.5"
                                                   Foreground="{ThemeResource StatusBadgeCautionFgBrush}" VerticalAlignment="Center" />
-                                        <TextBlock Grid.Column="1" Text="Включён VPN" FontSize="12" FontWeight="SemiBold"
+                                        <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.LVpnTitle, Mode=OneWay}" FontSize="12" FontWeight="SemiBold"
                                                    Foreground="{ThemeResource StatusBadgeCautionFgBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                         <Button Grid.Column="2" Width="20" Height="20" Padding="0" Background="Transparent" BorderThickness="0"
-                                                CornerRadius="4" ToolTipService.ToolTip="Скрыть"
+                                                CornerRadius="4" ToolTipService.ToolTip="{x:Bind ViewModel.LDismissTooltip, Mode=OneWay}"
                                                 Command="{x:Bind ViewModel.DismissVpnAlertCommand}">
                                             <FontIcon Glyph="&#xE711;" FontSize="9" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                         </Button>
                                     </Grid>
-                                    <TextBlock Text="Может мешать работе Zapret" FontSize="11"
+                                    <TextBlock Text="{x:Bind ViewModel.LVpnDesc, Mode=OneWay}" FontSize="11"
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                                    <Button Content="Выкл. VPN" Height="24" Padding="8,0" FontSize="11" FontWeight="SemiBold"
-                                            CornerRadius="5" HorizontalAlignment="Stretch"
-                                            Background="#26211A"
-                                            BorderBrush="#66F59E0B" BorderThickness="1"
-                                            Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                                            Command="{x:Bind ViewModel.TurnOffVpnCommand}">
-                                        <Button.Resources>
-                                            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#332B20" />
-                                            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#1E1A15" />
-                                            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#99F59E0B" />
-                                            <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#66F59E0B" />
-                                        </Button.Resources>
-                                    </Button>
+                                    <Button Content="{x:Bind ViewModel.LVpnTurnOffBtn, Mode=OneWay}"
+                                            Style="{StaticResource CautionActionButtonStyle}"
+                                            Command="{x:Bind ViewModel.TurnOffVpnCommand}" />
                                 </StackPanel>
                             </Border>
                         </Grid>
@@ -297,27 +277,17 @@
                                         <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.SystemConflictTitle, Mode=OneWay}" FontSize="12" FontWeight="SemiBold"
                                                    Foreground="{ThemeResource StatusBadgeCautionFgBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                         <Button Grid.Column="2" Width="20" Height="20" Padding="0" Background="Transparent" BorderThickness="0"
-                                                CornerRadius="4" ToolTipService.ToolTip="Скрыть"
+                                                CornerRadius="4" ToolTipService.ToolTip="{x:Bind ViewModel.LDismissTooltip, Mode=OneWay}"
                                                 Command="{x:Bind ViewModel.DismissSystemConflictCommand}">
                                             <FontIcon Glyph="&#xE711;" FontSize="9" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                         </Button>
                                     </Grid>
                                     <TextBlock Text="{x:Bind ViewModel.SystemConflictDescription, Mode=OneWay}" FontSize="11"
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
-                                    <Button Content="Исправить" Height="24" Padding="8,0" FontSize="11" FontWeight="SemiBold"
-                                            CornerRadius="5" HorizontalAlignment="Stretch"
+                                    <Button Content="{x:Bind ViewModel.LFixConflictBtn, Mode=OneWay}"
+                                            Style="{StaticResource CautionActionButtonStyle}"
                                             Visibility="{x:Bind ViewModel.CanAutoFixSystemConflict, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
-                                            Background="#26211A"
-                                            BorderBrush="#66F59E0B" BorderThickness="1"
-                                            Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                                            Command="{x:Bind ViewModel.FixSystemConflictsCommand}">
-                                        <Button.Resources>
-                                            <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#332B20" />
-                                            <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#1E1A15" />
-                                            <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#99F59E0B" />
-                                            <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#66F59E0B" />
-                                        </Button.Resources>
-                                    </Button>
+                                            Command="{x:Bind ViewModel.FixSystemConflictsCommand}" />
                                 </StackPanel>
                             </Border>
                         </Grid>
@@ -336,7 +306,7 @@
                                                FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorPrimaryBrush}"
                                                VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                     <Button Grid.Column="2" Width="20" Height="20" Padding="0" Background="Transparent" BorderThickness="0"
-                                            CornerRadius="4" ToolTipService.ToolTip="Скрыть"
+                                            CornerRadius="4" ToolTipService.ToolTip="{x:Bind ViewModel.LDismissTooltip, Mode=OneWay}"
                                             Command="{x:Bind ViewModel.DismissSidebarUpdateBannerCommand}">
                                         <FontIcon Glyph="&#xE711;" FontSize="9" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                     </Button>
@@ -358,7 +328,7 @@
                                 Visibility="{x:Bind ViewModel.IsForeignZapretBannerVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
                                 Background="{ThemeResource StatusBadgeCautionBgBrush}"
                                 BorderBrush="{ThemeResource StatusBadgeCautionBorderBrush}" BorderThickness="1"
-                                ToolTipService.ToolTip="Сторонний Zapret — нажмите, чтобы перехватить управление"
+                                ToolTipService.ToolTip="{x:Bind ViewModel.LForeignCompactTooltip, Mode=OneWay}"
                                 Command="{x:Bind ViewModel.TakeoverForeignZapretCommand}">
                             <FontIcon Glyph="&#xE72E;" FontSize="15" Foreground="{ThemeResource StatusBadgeCautionFgBrush}" />
                         </Button>
@@ -366,7 +336,7 @@
                                 Visibility="{x:Bind ViewModel.IsVpnAlertVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
                                 Background="{ThemeResource StatusBadgeCautionBgBrush}"
                                 BorderBrush="{ThemeResource StatusBadgeCautionBorderBrush}" BorderThickness="1"
-                                ToolTipService.ToolTip="Включён VPN — нажмите, чтобы выключить"
+                                ToolTipService.ToolTip="{x:Bind ViewModel.LVpnCompactTooltip, Mode=OneWay}"
                                 Click="SidebarCompactVpnBtn_Click">
                             <FontIcon Glyph="&#xE7BA;" FontSize="15" Foreground="{ThemeResource StatusBadgeCautionFgBrush}" />
                         </Button>

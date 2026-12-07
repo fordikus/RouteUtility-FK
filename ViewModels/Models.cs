@@ -57,11 +57,15 @@ public partial class QuickPresetSiteItem : ObservableObject
 public partial class DnsPresetItem : ObservableObject
 {
     public string Id { get; init; } = string.Empty;
-    public string Name { get; init; } = string.Empty;
     public string PrimaryIp { get; init; } = string.Empty;
     public string SecondaryIp { get; init; } = string.Empty;
-    public string Description { get; init; } = string.Empty;
     public string EndpointsText => $"{PrimaryIp} / {SecondaryIp}";
+
+    [ObservableProperty]
+    private string name = string.Empty;
+
+    [ObservableProperty]
+    private string description = string.Empty;
 
     [ObservableProperty]
     private string pingText = "—";

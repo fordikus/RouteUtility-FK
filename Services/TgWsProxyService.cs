@@ -48,6 +48,14 @@ public readonly record struct TgProxyStatsSnapshot(
     long BytesUp,
     long BytesDown);
 
+public readonly record struct TgConnectivityProbe(
+    bool DcReachable,
+    int DcPingMs,
+    string DcEndpoint,
+    bool WsReachable,
+    int WsPingMs,
+    string WsHost);
+
 /// <summary>
 /// Full native C# MTProto WebSocket + FakeTLS + Cloudflare fallback proxy engine,
 /// faithfully ported from zapret 1.4.2 tg-proxy.js with live connection/traffic telemetry.
@@ -179,6 +187,67 @@ public sealed class TgWsProxyService : IDisposable
         return $"tg://proxy?server={effectiveHost}&port={port}&secret=dd{rawSecret}";
     }
 
+    public static async Task<TgConnectivityProbe> ProbeConnectivityAsync(TgProxyConfig config, CancellationToken ct = default)
+    {
+        Dictionary<int, string> custom = ParseDcIpMap(config.DcIps);
+        string dcIp = custom.TryGetValue(2, out string? customDc2)
+            ? customDc2
+            : (config.ForceTestDc ? TestDcIps[2] : DefaultDcIps[2]);
+        string wsHost = DcHostnames[2][0];
+
+        Task<(bool Ok, int Ms)> dcTask = ProbeTcpAsync(dcIp, 443, 1800, ct);
+        Task<(bool Ok, int Ms)> wsTask = ProbeTlsAsync(dcIp, wsHost, 443, 2000, ct);
+        await Task.WhenAll(dcTask, wsTask).ConfigureAwait(false);
+
+        (bool dcOk, int dcMs) = dcTask.Result;
+        (bool wsOk, int wsMs) = wsTask.Result;
+        return new TgConnectivityProbe(dcOk, dcMs, $"DC2 · {dcIp}", wsOk, wsMs, wsHost);
+    }
+
+    private static async Task<(bool Ok, int Ms)> ProbeTcpAsync(string hostOrIp, int port, int timeoutMs, CancellationToken ct)
+    {
+        var sw = Stopwatch.StartNew();
+        try
+        {
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeoutCts.CancelAfter(timeoutMs);
+            using var tcp = new TcpClient();
+            await tcp.ConnectAsync(hostOrIp, port, timeoutCts.Token).ConfigureAwait(false);
+            sw.Stop();
+            return (true, Math.Max(1, (int)sw.ElapsedMilliseconds));
+        }
+        catch
+        {
+            return (false, -1);
+        }
+    }
+
+    private static async Task<(bool Ok, int Ms)> ProbeTlsAsync(string connectHostOrIp, string sniHost, int port, int timeoutMs, CancellationToken ct)
+    {
+        var sw = Stopwatch.StartNew();
+        try
+        {
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeoutCts.CancelAfter(timeoutMs);
+            using var tcp = new TcpClient();
+            await tcp.ConnectAsync(connectHostOrIp, port, timeoutCts.Token).ConfigureAwait(false);
+            using var ssl = new SslStream(tcp.GetStream(), leaveInnerStreamOpen: false, (_, _, _, _) => true);
+            var authOptions = new SslClientAuthenticationOptions
+            {
+                TargetHost = sniHost,
+                EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
+                CertificateRevocationCheckMode = System.Security.Cryptography.X509Certificates.X509RevocationMode.NoCheck
+            };
+            await ssl.AuthenticateAsClientAsync(authOptions, timeoutCts.Token).ConfigureAwait(false);
+            sw.Stop();
+            return (true, Math.Max(1, (int)sw.ElapsedMilliseconds));
+        }
+        catch
+        {
+            return (false, -1);
+        }
+    }
+
     public async Task<bool> StartAsync(TgProxyConfig config, Action<string, LogLevel> log)
     {
         await _lifecycleLock.WaitAsync().ConfigureAwait(false);
@@ -256,7 +325,6 @@ public sealed class TgWsProxyService : IDisposable
                 _ = Task.Run(() => WarmupWsPoolAsync(ct), ct);
             }
 
-            log($"Telegram-прокси запущен на {_listenHost}:{_listenPort}", LogLevel.Success);
             return true;
         }
         catch (Exception ex)

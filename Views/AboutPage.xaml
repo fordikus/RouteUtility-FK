@@ -15,23 +15,36 @@
             <Border Style="{StaticResource FluentSurfaceCardStyle}" Padding="24,20" VerticalAlignment="Top">
                 <StackPanel Spacing="16">
 
-                <!-- Hero App Header with Glowing Cyan Padlock -->
+                <!-- Hero App Header with Padlock -->
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
                     <Grid Grid.Column="0" Width="56" Height="56" VerticalAlignment="Center">
-                        <Ellipse Width="56" Height="56" Fill="{StaticResource PadlockBlueGlowBrush}" />
+                        <Ellipse Width="56" Height="56" Fill="{ThemeResource PadlockBlueGlowBrush}" />
                         <Image Source="ms-appx:///Assets/app-icon-256.png" Width="46" Height="46" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Grid>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                        <TextBlock Text="Zapret FK" FontSize="20" FontWeight="SemiBold" />
-                        <TextBlock Text="Менеджер обхода DPI  ·  v1.5.0"
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <TextBlock Text="Zapret FK"
+                                       FontSize="20"
+                                       FontWeight="SemiBold"
+                                       TextLineBounds="Tight"
+                                       VerticalAlignment="Bottom" />
+                            <TextBlock Text="{x:Bind ViewModel.LAboutVersion, Mode=OneWay}"
+                                       FontSize="12"
+                                       FontWeight="Medium"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       TextLineBounds="Tight"
+                                       VerticalAlignment="Bottom" />
+                        </StackPanel>
+                        <TextBlock Text="{x:Bind ViewModel.LAboutSubtitle, Mode=OneWay}"
                                    FontSize="12.5"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                   TextWrapping="Wrap" />
                     </StackPanel>
                 </Grid>
 
                 <!-- Links Section -->
                 <StackPanel Spacing="10">
-                    <TextBlock Text="ССЫЛКИ"
+                    <TextBlock Text="{x:Bind ViewModel.LAboutLinksHeader, Mode=OneWay}"
                                FontSize="11"
                                FontWeight="SemiBold"
                                CharacterSpacing="60"
@@ -91,9 +104,9 @@
                         <StackPanel Grid.Column="0" Spacing="5" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                 <Image Source="ms-appx:///Assets/icons/badge-heart.png" Width="17" Height="17" VerticalAlignment="Center" />
-                                <TextBlock Text="Поддержка автора" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <TextBlock Text="{x:Bind ViewModel.LAboutDonateTitle, Mode=OneWay}" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center" />
                             </StackPanel>
-                            <TextBlock Text="Если вам нравится программа — вы можете сказать спасибо автору и поддержать выход новых версий"
+                            <TextBlock Text="{x:Bind ViewModel.LAboutDonateDesc, Mode=OneWay}"
                                        FontSize="12"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                        TextWrapping="Wrap" />
@@ -101,7 +114,7 @@
 
                         <Button Grid.Column="1"
                                 Style="{StaticResource DonateGreenButtonStyle}"
-                                Content="Поддержать"
+                                Content="{x:Bind ViewModel.LAboutDonateBtn, Mode=OneWay}"
                                 VerticalAlignment="Center"
                                 Click="BtnDonate_Click" />
                     </Grid>
@@ -114,15 +127,15 @@
                             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                 <FontIcon Glyph="&#xE756;" FontFamily="{ThemeResource SymbolThemeFontFamily}"
                                           FontSize="15" Foreground="{ThemeResource AccentBlueBrush}" VerticalAlignment="Center" />
-                                <TextBlock Text="Попробовать CLI версию" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <TextBlock Text="{x:Bind ViewModel.LAboutCliTitle, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
                             </StackPanel>
-                            <TextBlock Text="Облегчённая консольная версия Zapret FK CLI с тем же ядром winws и общими стратегиями для терминала."
+                            <TextBlock Text="{x:Bind ViewModel.LAboutCliDesc, Mode=OneWay}"
                                        FontSize="12.5" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
 
                         <Button Grid.Column="1"
                                 Style="{StaticResource ToolbarButtonStyle}"
-                                Content="Попробовать"
+                                Content="{x:Bind ViewModel.LAboutCliBtn, Mode=OneWay}"
                                 Height="32" Padding="18,0" FontSize="12.5"
                                 FontWeight="SemiBold"
                                 VerticalAlignment="Center"

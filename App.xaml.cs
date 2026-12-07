@@ -385,12 +385,24 @@ public partial class App : Application
             : Current.RequestedTheme == ApplicationTheme.Dark;
 
         string dictKey = isDark ? "Dark" : "Light";
-        if (Current.Resources.ThemeDictionaries.TryGetValue(dictKey, out object? dictObj)
-            && dictObj is ResourceDictionary dict
-            && dict.TryGetValue(key, out object? themeRes)
-            && themeRes is Brush themeBrush)
+        string lookupKey = key switch
         {
-            return themeBrush;
+            "TextFillColorPrimaryBrush" => "AppTextPrimaryBrush",
+            "TextFillColorSecondaryBrush" => "AppTextSecondaryBrush",
+            "TextFillColorTertiaryBrush" => "AppTextTertiaryBrush",
+            _ => key
+        };
+
+        if (TryGetThemeBrushRecursive(Current.Resources, dictKey, lookupKey, out Brush? mappedBrush) && mappedBrush != null)
+        {
+            return mappedBrush;
+        }
+
+        if (lookupKey != key &&
+            TryGetThemeBrushRecursive(Current.Resources, dictKey, key, out Brush? directThemeBrush) &&
+            directThemeBrush != null)
+        {
+            return directThemeBrush;
         }
 
         if (Current.Resources.TryGetValue(key, out object? res) && res is Brush brush)
@@ -399,6 +411,29 @@ public partial class App : Application
         }
 
         return new SolidColorBrush(isDark ? Colors.White : Colors.Black);
+    }
+
+    private static bool TryGetThemeBrushRecursive(ResourceDictionary rootDict, string dictKey, string key, out Brush? brush)
+    {
+        if (rootDict.ThemeDictionaries.TryGetValue(dictKey, out object? dictObj)
+            && dictObj is ResourceDictionary themeDict
+            && themeDict.TryGetValue(key, out object? themeRes)
+            && themeRes is Brush themeBrush)
+        {
+            brush = themeBrush;
+            return true;
+        }
+
+        foreach (ResourceDictionary merged in rootDict.MergedDictionaries)
+        {
+            if (TryGetThemeBrushRecursive(merged, dictKey, key, out brush))
+            {
+                return true;
+            }
+        }
+
+        brush = null;
+        return false;
     }
 
     public static void UpdateTitleBarCaptionColors()

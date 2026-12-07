@@ -16,6 +16,8 @@ public sealed partial class AboutPage : Page
     private const string CliInstallPowerShellCommand =
         "irm https://raw.githubusercontent.com/fordikus/RouteUtility-FK-CLI/main/install.ps1 | iex";
 
+    private const string DonateUrl = "https://www.donationalerts.com/r/fordik130";
+
     public MainViewModel ViewModel => App.MainViewModel;
 
     public AboutPage()
@@ -23,43 +25,75 @@ public sealed partial class AboutPage : Page
         InitializeComponent();
     }
 
-    private async void LinkBtn_Click(object sender, RoutedEventArgs e)
+    private static async System.Threading.Tasks.Task OpenExternalUriAsync(string url)
     {
-        if (sender is FrameworkElement fe && fe.Tag is string url && Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
+        if (string.IsNullOrWhiteSpace(url) || !Uri.TryCreate(url, UriKind.Absolute, out Uri? uri))
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+            return;
+        }
+        catch
+        {
+        }
+
+        try
         {
             await Launcher.LaunchUriAsync(uri);
+        }
+        catch
+        {
+        }
+    }
+
+    private async void LinkBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.Tag is string url)
+        {
+            await OpenExternalUriAsync(url);
         }
     }
 
     private async void BtnDonate_Click(object sender, RoutedEventArgs e)
     {
+        bool en = ViewModel.IsEnglish;
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "Поддержка автора Zapret FK",
-            Content = "Спасибо за поддержку проекта! Вы можете поддержать автора через ссылки сообщества в Telegram или GitHub.",
-            PrimaryButtonText = "Открыть Telegram",
-            CloseButtonText = "Закрыть",
+            RequestedTheme = ActualTheme,
+            Title = en ? "Support Zapret FK Author" : "Поддержка автора Zapret FK",
+            Content = en
+                ? "Thank you for supporting the project! You can support the author directly via DonationAlerts."
+                : "Спасибо за поддержку проекта! Вы можете поддержать автора на DonationAlerts.",
+            PrimaryButtonText = en ? "Open DonationAlerts" : "Открыть DonationAlerts",
+            CloseButtonText = en ? "Close" : "Закрыть",
             DefaultButton = ContentDialogButton.Primary
         };
 
         if (await dialog.ShowAsync() == ContentDialogResult.Primary)
         {
-            await Launcher.LaunchUriAsync(new Uri("https://t.me/fordikchannel"));
+            await OpenExternalUriAsync(DonateUrl);
         }
     }
 
     private async void BtnTryCli_Click(object sender, RoutedEventArgs e)
     {
+        bool en = ViewModel.IsEnglish;
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
             RequestedTheme = ActualTheme,
             Title = "Zapret FK CLI",
-            Content = "Выберите способ получения облегчённой консольной версии (Zapret FK CLI):",
-            PrimaryButtonText = "Через PowerShell",
-            SecondaryButtonText = "Скачать с GitHub",
-            CloseButtonText = "Отмена",
+            Content = en
+                ? "Choose how to install the lightweight console version (Zapret FK CLI):"
+                : "Выберите способ получения облегчённой консольной версии (Zapret FK CLI):",
+            PrimaryButtonText = en ? "Via PowerShell" : "Через PowerShell",
+            SecondaryButtonText = en ? "Download from GitHub" : "Скачать с GitHub",
+            CloseButtonText = en ? "Cancel" : "Отмена",
             DefaultButton = ContentDialogButton.Primary
         };
 
@@ -70,9 +104,9 @@ public sealed partial class AboutPage : Page
         }
         else if (result == ContentDialogResult.Secondary)
         {
-            if (!string.IsNullOrWhiteSpace(CliReleaseUrl) && Uri.TryCreate(CliReleaseUrl, UriKind.Absolute, out Uri? releaseUri))
+            if (!string.IsNullOrWhiteSpace(CliReleaseUrl))
             {
-                await Launcher.LaunchUriAsync(releaseUri);
+                await OpenExternalUriAsync(CliReleaseUrl);
                 return;
             }
 
@@ -81,8 +115,10 @@ public sealed partial class AboutPage : Page
                 XamlRoot = XamlRoot,
                 RequestedTheme = ActualTheme,
                 Title = "GitHub Zapret FK CLI",
-                Content = "Ссылка на GitHub-репозиторий Zapret FK CLI скоро будет добавлена.",
-                CloseButtonText = "Понятно"
+                Content = en
+                    ? "The Zapret FK CLI GitHub repository link will be added soon."
+                    : "Ссылка на GitHub-репозиторий Zapret FK CLI скоро будет добавлена.",
+                CloseButtonText = en ? "OK" : "Понятно"
             };
             await noUrlDialog.ShowAsync();
         }

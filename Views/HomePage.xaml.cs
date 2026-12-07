@@ -3,6 +3,8 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.IO;
 using System.Numerics;
+using System.Runtime.InteropServices;
+using System.Text;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Text;
@@ -11,8 +13,6 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
-using Windows.Storage;
-using Windows.Storage.Pickers;
 using WinRT.Interop;
 using ZapretFK.Services;
 using ZapretFK.ViewModels;
@@ -547,29 +547,32 @@ public sealed partial class HomePage : Page
         }
     }
 
-    private async void BtnImportDomains_Click(object sender, RoutedEventArgs e)
+    private void BtnImportDomains_Click(object sender, RoutedEventArgs e)
     {
         if (App.MainWindow == null)
         {
             return;
         }
 
-        var picker = new FileOpenPicker();
-        picker.FileTypeFilter.Add(".txt");
-        picker.FileTypeFilter.Add("*");
-        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(App.MainWindow));
-
-        StorageFile? file = await picker.PickSingleFileAsync();
-        if (file != null)
+        try
         {
-            string text = await FileIO.ReadTextAsync(file);
-            ViewModel.SearchDomainQuery = string.Empty;
-            ViewModel.DomainsRawText = text;
-            ViewModel.AppendLog("", $"Импортирован список из файла {file.Name}", LogLevel.Success);
+            IntPtr hwnd = WindowNative.GetWindowHandle(App.MainWindow);
+            string? path = PickTextFileNative(hwnd, isSave: false, defaultFileName: null);
+            if (!string.IsNullOrEmpty(path) && File.Exists(path))
+            {
+                string text = File.ReadAllText(path, Encoding.UTF8);
+                ViewModel.SearchDomainQuery = string.Empty;
+                ViewModel.DomainsRawText = text;
+                ViewModel.AppendLog("", $"Импортирован список из файла {Path.GetFileName(path)}", LogLevel.Success);
+            }
+        }
+        catch (Exception ex)
+        {
+            ViewModel.AppendLog("", $"Ошибка импорта списка: {ex.Message}", LogLevel.Warning);
         }
     }
 
-    private async void BtnExportDomains_Click(object sender, RoutedEventArgs e)
+    private void BtnExportDomains_Click(object sender, RoutedEventArgs e)
     {
         if (App.MainWindow == null)
         {
@@ -583,18 +586,105 @@ public sealed partial class HomePage : Page
             _ => "list-general.txt"
         };
 
-        var picker = new FileSavePicker
+        try
         {
-            SuggestedFileName = Path.GetFileNameWithoutExtension(defaultName)
-        };
-        picker.FileTypeChoices.Add("Text Document", new[] { ".txt" });
-        InitializeWithWindow.Initialize(picker, WindowNative.GetWindowHandle(App.MainWindow));
+            IntPtr hwnd = WindowNative.GetWindowHandle(App.MainWindow);
+            string? path = PickTextFileNative(hwnd, isSave: true, defaultFileName: defaultName);
+            if (!string.IsNullOrEmpty(path))
+            {
+                File.WriteAllText(path, ViewModel.DomainsRawText ?? string.Empty, new UTF8Encoding(false));
+                ViewModel.AppendLog("", $"Список экспортирован в {Path.GetFileName(path)}", LogLevel.Success);
+            }
+        }
+        catch (Exception ex)
+        {
+            ViewModel.AppendLog("", $"Ошибка экспорта списка: {ex.Message}", LogLevel.Warning);
+        }
+    }
 
-        StorageFile? file = await picker.PickSaveFileAsync();
-        if (file != null)
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct OpenFileNameW
+    {
+        public int lStructSize;
+        public IntPtr hwndOwner;
+        public IntPtr hInstance;
+        public IntPtr lpstrFilter;
+        public IntPtr lpstrCustomFilter;
+        public int nMaxCustFilter;
+        public int nFilterIndex;
+        public IntPtr lpstrFile;
+        public int nMaxFile;
+        public IntPtr lpstrFileTitle;
+        public int nMaxFileTitle;
+        public IntPtr lpstrInitialDir;
+        public IntPtr lpstrTitle;
+        public int Flags;
+        public short nFileOffset;
+        public short nFileExtension;
+        public IntPtr lpstrDefExt;
+        public IntPtr lCustData;
+        public IntPtr lpfnHook;
+        public IntPtr lpTemplateName;
+        public IntPtr pvReserved;
+        public int dwReserved;
+        public int FlagsEx;
+    }
+
+    [DllImport("comdlg32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool GetOpenFileNameW(ref OpenFileNameW ofn);
+
+    [DllImport("comdlg32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool GetSaveFileNameW(ref OpenFileNameW ofn);
+
+    /// <summary>
+    /// Opens a native Win32 file picker so Import/Export works reliably even when Zapret FK runs elevated (Admin).
+    /// </summary>
+    private static string? PickTextFileNative(IntPtr hwndOwner, bool isSave, string? defaultFileName)
+    {
+        const int maxChars = 4096;
+        const int ofnOverwritePrompt = 0x00000002;
+        const int ofnNoChangeDir = 0x00000008;
+        const int ofnPathMustExist = 0x00000800;
+        const int ofnFileMustExist = 0x00001000;
+        const int ofnExplorer = 0x00080000;
+
+        string filter = "Text Documents (*.txt)\0*.txt\0All Files (*.*)\0*.*\0\0";
+        IntPtr filterPtr = Marshal.StringToHGlobalUni(filter);
+        IntPtr defExtPtr = Marshal.StringToHGlobalUni("txt");
+        IntPtr fileBufPtr = Marshal.AllocHGlobal(maxChars * 2);
+
+        try
         {
-            await FileIO.WriteTextAsync(file, ViewModel.DomainsRawText ?? string.Empty);
-            ViewModel.AppendLog("", $"Список экспортирован в {file.Name}", LogLevel.Success);
+            byte[] zeroBytes = new byte[maxChars * 2];
+            Marshal.Copy(zeroBytes, 0, fileBufPtr, zeroBytes.Length);
+            if (!string.IsNullOrEmpty(defaultFileName))
+            {
+                byte[] nameBytes = Encoding.Unicode.GetBytes(defaultFileName);
+                int copyLen = Math.Min(nameBytes.Length, (maxChars - 1) * 2);
+                Marshal.Copy(nameBytes, 0, fileBufPtr, copyLen);
+            }
+
+            var ofn = new OpenFileNameW
+            {
+                lStructSize = Marshal.SizeOf<OpenFileNameW>(),
+                hwndOwner = hwndOwner,
+                lpstrFilter = filterPtr,
+                nFilterIndex = 1,
+                lpstrFile = fileBufPtr,
+                nMaxFile = maxChars,
+                lpstrDefExt = defExtPtr,
+                Flags = ofnExplorer | ofnNoChangeDir | ofnPathMustExist |
+                        (isSave ? ofnOverwritePrompt : ofnFileMustExist)
+            };
+
+            bool ok = isSave ? GetSaveFileNameW(ref ofn) : GetOpenFileNameW(ref ofn);
+            return ok ? Marshal.PtrToStringUni(fileBufPtr) : null;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(filterPtr);
+            Marshal.FreeHGlobal(defExtPtr);
+            Marshal.FreeHGlobal(fileBufPtr);
         }
     }
 }

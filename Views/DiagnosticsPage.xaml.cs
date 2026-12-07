@@ -56,7 +56,7 @@ public sealed partial class DiagnosticsPage : Page
     {
         if (_diagTimer == null)
         {
-            _diagTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+            _diagTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
             _diagTimer.Tick += (_, _) =>
             {
                 if (Visibility == Visibility.Visible && App.IsMainWindowVisibleAndRestored())
@@ -376,7 +376,7 @@ public sealed partial class DiagnosticsPage : Page
             Style = Application.Current.Resources["DiagnosticCardButtonStyle"] as Style,
             Tag = item
         };
-        ToolTipService.SetToolTip(cardButton, "Нажмите для мгновенной проверки");
+        ToolTipService.SetToolTip(cardButton, ViewModel.L("Нажмите для мгновенной проверки", "Click for instant check"));
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(cardButton, item.Name);
         cardButton.Click += (_, _) => ViewModel.CheckServiceCommand.Execute(item);
 
@@ -467,8 +467,8 @@ public sealed partial class DiagnosticsPage : Page
                     FontSize = 9
                 }
             };
-            ToolTipService.SetToolTip(removeBtn, "Удалить сайт");
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(removeBtn, "Удалить сайт");
+            ToolTipService.SetToolTip(removeBtn, ViewModel.L("Удалить сайт", "Remove site"));
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(removeBtn, ViewModel.L("Удалить сайт", "Remove site"));
             removeBtn.Click += (_, _) => AnimateCardDelete(item, cardButton);
             Grid.SetColumn(removeBtn, 1);
             bottomRow.Children.Add(removeBtn);
