@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Page
+    x:Class="ZapretFK.Views.DiagnosticsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="using:ZapretFK.ViewModels"
+    xmlns:conv="using:ZapretFK.Converters"
+    mc:Ignorable="d"
+    NavigationCacheMode="Enabled"
+    Background="Transparent">
+
+    <Page.Resources>
+        <conv:SeverityToBrushConverter x:Key="SeverityToBrushConverter" />
+    </Page.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="10" Padding="18,10,18,14" MaxWidth="1040" HorizontalAlignment="Stretch">
+
+            <!-- 1. Top Header Card (AI Restore button completely removed) -->
+            <Border Style="{StaticResource FluentSurfaceCardStyle}" Padding="16,12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Text="Диагностика сети и блокировок" FontSize="15.5" FontWeight="SemiBold" />
+                        <TextBlock Text="Автоматический мониторинг задержки RTT и доступности в реальном времени"
+                                   FontSize="12"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Button Style="{StaticResource ToolbarButtonStyle}"
+                                Height="30"
+                                Padding="11,0"
+                                Command="{x:Bind ViewModel.RestartInternetCommand}"
+                                IsEnabled="{x:Bind ViewModel.IsNotRestartingInternet, Mode=OneWay}"
+                                ToolTipService.ToolTip="Отключить и заново включить активный сетевой адаптер + сбросить кэш DNS">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <FontIcon Glyph="&#xE72C;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" />
+                                <TextBlock Text="{x:Bind ViewModel.RestartInternetButtonText, Mode=OneWay}" FontSize="12" />
+                            </StackPanel>
+                        </Button>
+
+                        <Border Background="{ThemeResource FluentCardInnerBackgroundBrush}"
+                                BorderBrush="{ThemeResource FluentCardBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="12,6"
+                                VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                                <Ellipse Width="7" Height="7" Fill="{ThemeResource OnlineGreenBrush}" />
+                                <TextBlock Text="{x:Bind ViewModel.DiagnosticsSummaryText, Mode=OneWay}"
+                                           FontSize="12"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 2. Main Unified Container -->
+            <Border Style="{StaticResource FluentSurfaceCardStyle}" Padding="14,12">
+                <StackPanel Spacing="12">
+
+                    <!-- Unified 2-Column Service Cards Grid -->
+                    <Grid x:Name="ServicesGrid" ColumnDefinitions="*,*" ColumnSpacing="10" RowSpacing="10" />
+
+                    <!-- Custom Sites Sub-Panel -->
+                    <Border Style="{StaticResource FluentNestedTileStyle}" Padding="12,10">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <TextBlock Grid.Column="0" Text="Свои сайты" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1"
+                                           HorizontalAlignment="Right"
+                                           VerticalAlignment="Center"
+                                           Text="Проверка идёт через тот же обход, что и для основных узлов."
+                                           FontSize="11.5"
+                                           TextTrimming="CharacterEllipsis"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </Grid>
+
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBox x:Name="CustomSiteBox"
+                                         Grid.Column="0"
+                                         PlaceholderText="example.com или https://example.com/page"
+                                         Height="32"
+                                         CornerRadius="5"
+                                         Text="{x:Bind ViewModel.NewCustomSiteUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         KeyDown="CustomSiteBox_KeyDown" />
+                                <Button Grid.Column="1"
+                                        Style="{StaticResource ToolbarButtonStyle}"
+                                        Content="Добавить"
+                                        Height="32"
+                                        Width="94"
+                                        Command="{x:Bind ViewModel.AddCustomSiteCommand}" />
+                            </Grid>
+
+                            <!-- Quick Select Chips (Uses original assets incl. icons8-faceit-24.png) -->
+                            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                <TextBlock Text="Быстрый выбор:"
+                                           FontSize="11.5"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           VerticalAlignment="Center" />
+
+                                <ItemsControl ItemsSource="{x:Bind ViewModel.QuickPresetSites}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" Spacing="8" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:QuickPresetSiteItem">
+                                            <Button Height="28"
+                                                    CornerRadius="5"
+                                                    Padding="10,0"
+                                                    AutomationProperties.Name="{x:Bind Label}"
+                                                    Click="QuickPreset_Click"
+                                                    Tag="{x:Bind}"
+                                                    Visibility="{x:Bind IsAvailable, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <Image Source="{x:Bind IconPath}" Width="16" Height="16" />
+                                                    <TextBlock Text="{x:Bind Label}" FontSize="12" />
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Bottom 2 Status Cards (DNS Cleanliness & Packet Loss) -->
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <Border Grid.Column="0" Style="{StaticResource FluentNestedTileStyle}" Padding="12,10">
+                            <StackPanel Spacing="6">
+                                <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                                    <FontIcon Grid.Column="0" Glyph="&#xE774;" FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                              FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="Чистота DNS" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <Border Grid.Column="2" Style="{StaticResource StatusPillBorderStyle}"
+                                            Background="{x:Bind ViewModel.DnsPuritySeverity, Mode=OneWay, Converter={StaticResource SeverityToBrushConverter}, ConverterParameter=bg}"
+                                            BorderBrush="{x:Bind ViewModel.DnsPuritySeverity, Mode=OneWay, Converter={StaticResource SeverityToBrushConverter}, ConverterParameter=border}">
+                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                            <Ellipse Width="6" Height="6" Fill="{x:Bind ViewModel.DnsPuritySeverity, Mode=OneWay, Converter={StaticResource SeverityToBrushConverter}, ConverterParameter=fg}" VerticalAlignment="Center" />
+                                            <TextBlock Text="{x:Bind ViewModel.DnsPurityStatus, Mode=OneWay}"
+                                                       FontSize="11" FontWeight="SemiBold"
+                                                       Foreground="{x:Bind ViewModel.DnsPuritySeverity, Mode=OneWay, Converter={StaticResource SeverityToBrushConverter}, ConverterParameter=fg}" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <TextBlock Text="{x:Bind ViewModel.DnsPurityDescription, Mode=OneWay}"
+                                           FontSize="11.5"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="1" Style="{StaticResource FluentNestedTileStyle}" Padding="12,10">
+                            <StackPanel Spacing="6">
+                                <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+                                    <FontIcon Grid.Column="0" Glyph="&#xEC48;" FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                              FontSize="16" Margin="0,0,10,0" VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="1" Text="Потеря пакетов (Packet Loss)" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <Border Grid.Column="2" Style="{StaticResource StatusPillBorderStyle}"
+                                            Background="{x:Bind ViewModel.PacketLossSeverity, Mode=OneWay, Converter={StaticResource SeverityToBrushConverter}, ConverterParameter=bg}"
+                                            BorderBrush="{x:Bind ViewModel.PacketLossSeverity, Mode=OneWay, Converter={StaticResource SeverityToBrushConverter}, ConverterParameter=border}">
+                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                            <Ellipse Width="6" Height="6" Fill="{x:Bind ViewModel.PacketLossSeverity, Mode=OneWay, Converter={StaticResource SeverityToBrushConverter}, ConverterParameter=fg}" VerticalAlignment="Center" />
+                                            <TextBlock Text="{x:Bind ViewModel.PacketLossStatus, Mode=OneWay}"
+                                                       FontSize="11" FontWeight="SemiBold"
+                                                       Foreground="{x:Bind ViewModel.PacketLossSeverity, Mode=OneWay, Converter={StaticResource SeverityToBrushConverter}, ConverterParameter=fg}" />
+                                        </StackPanel>
+                                    </Border>
+                                </Grid>
+                                <TextBlock Text="{x:Bind ViewModel.PacketLossDescription, Mode=OneWay}"
+                                           FontSize="11.5"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                </StackPanel>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</Page>

@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "ZapretFK (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "ZapretFK (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

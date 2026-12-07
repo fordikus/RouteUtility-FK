@@ -1,22 +1,19 @@
-# RouteUtility-FK
+# Zapret FK
 
-A professional graphical user interface for managing advanced Windows network routing, system host configurations, and connectivity optimization.
+Десктопное приложение для Windows 10/11 (**WinUI 3 / .NET 8**, Fluent Design) для управления **Zapret (`winws` / `WinDivert`)**, DNS, системным `hosts`, диагностикой сети и встроенным **Telegram MTProto WebSocket-прокси**.
 
-## Features
+## Куда заходить и где готовый файл для GitHub
 
-* **Network Configuration Manager**: Streamlined dashboard for managing local connectivity optimization services.
-* **Host Editor**: Integrated management tool for system hosts file with built-in backup and restoration capabilities.
-* **Service Management**: Easy start/stop/restart control for background network services.
-* **Connectivity Optimization**: Advanced tools for fine-tuning request handling and routing performance.
-* **Seamless Updates**: Built-in automatic update mechanism to ensure your tools remain current.
-* **Modern UI**: Clean, responsive dashboard designed for Windows 10 and 11, utilizing Fluent design principles.
+- **`Release\ZapretFK-v1.5.0-win-x64.zip`** — готовый архив для публикации в **GitHub Releases** (внутри уже собранная автономная версия без привязки к .NET Runtime и без отладочных `.pdb`).
+- **`Release\ZapretFK-Portable\ZapretFK.exe`** — готовая папка программы (можно просто запускать `ZapretFK.exe`).
+- **`run.bat`** — быстрый запуск собранного приложения.
+- **`build.bat`** — пересборка `Release x64` и автоматическое пересоздание `Release\ZapretFK-v1.5.0-win-x64.zip`.
 
-## Getting Started
+## Структура проекта
 
-1. Download the latest installer from the [Releases](https://github.com/fordikus/RouteUtility-FK/releases) page.
-2. Run the executable to install the manager.
-3. Use the dashboard to configure your connectivity preferences.
-
-## License
-
-This project is licensed under the MIT License.
+- **`Views\`** — экраны интерфейса (Главная, Диагностика, Телеграм прокси, DNS, Hosts, Обновления, Настройки, О приложении).
+- **`ViewModels\`** — логика состояния и команд (`MainViewModel.cs`).
+- **`Services\`** — работа с `winws.exe`, `TgWsProxyService`, фоновым демоном прокси (`TgProxyDaemonHost`), DNS, `hosts`, диагностикой и обновлениями.
+- **`Assets\`** — иконки приложения, трея и встроенные шрифты.
+- **`Bundled\`** — бинарники `winws` / `WinDivert`, списки доменов и базовые стратегии, копируемые при сборке.
+- **`ZapretFK.csproj` / `ZapretFK.slnx`** — файлы проекта Visual Studio / .NET 8.

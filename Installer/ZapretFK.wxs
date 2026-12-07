@@ -1,0 +1,48 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Zapret FK"
+           Manufacturer="fordikus"
+           Version="1.5.0"
+           UpgradeCode="B7E912C4-3F45-4D82-A170-6C9F4B8E2311"
+           Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="Более новая версия Zapret FK уже установлена." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+    <Icon Id="AppIcon.ico" SourceFile="..\Assets\app-icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Zapret FK" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="Zapret FK" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder" />
+
+    <Feature Id="MainApplication" Title="Zapret FK" Level="1">
+      <Files Directory="INSTALLFOLDER" Include="..\Release\ZapretFK-Portable\**" />
+      <ComponentGroupRef Id="ShortcutComponents" />
+    </Feature>
+
+    <ComponentGroup Id="ShortcutComponents">
+      <Component Id="StartMenuShortcut" Directory="ApplicationProgramsFolder" Guid="C19A45E2-8B10-4D63-92C7-41D8A9E03F12">
+        <Shortcut Id="StartMenuZapretFK"
+                  Name="Zapret FK"
+                  Target="[INSTALLFOLDER]ZapretFK.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="AppIcon.ico" />
+        <RemoveFolder Id="CleanStartMenuFolder" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\ZapretFK" Name="StartMenuInstalled" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+
+      <Component Id="DesktopShortcut" Directory="DesktopFolder" Guid="D82B64F1-5A37-4E94-B108-7E3C92A41D55">
+        <Shortcut Id="DesktopZapretFK"
+                  Name="Zapret FK"
+                  Target="[INSTALLFOLDER]ZapretFK.exe"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="AppIcon.ico" />
+        <RegistryValue Root="HKCU" Key="Software\ZapretFK" Name="DesktopInstalled" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+  </Package>
+</Wix>

@@ -1,0 +1,455 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Application
+    x:Class="ZapretFK.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:converters="using:CommunityToolkit.WinUI.Converters">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- Theme-Aware Fluent 2 Brushes (Vibrant Dark Default + Clean Light Support) -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Dark">
+                    <FontFamily x:Key="ContentControlThemeFontFamily">Segoe UI Variable Text, Segoe UI</FontFamily>
+                    <SolidColorBrush x:Key="FluentCardBackgroundBrush" Color="#FF242427" />
+                    <SolidColorBrush x:Key="FluentCardBorderBrush" Color="#1EFFFFFF" />
+                    <SolidColorBrush x:Key="FluentCardInnerBackgroundBrush" Color="#FF1B1B1E" />
+                    <SolidColorBrush x:Key="AccentBlueBrush" Color="#60CDFF" />
+                    <SolidColorBrush x:Key="AccentActionForegroundBrush" Color="#000000" />
+                    <SolidColorBrush x:Key="OnlineGreenBrush" Color="#6CCB5F" />
+                    <SolidColorBrush x:Key="CriticalRedBrush" Color="#FF99A4" />
+
+                    <SolidColorBrush x:Key="StatusBadgeSuccessBgBrush" Color="#246CCB5F" />
+                    <SolidColorBrush x:Key="StatusBadgeSuccessBorderBrush" Color="#4D6CCB5F" />
+                    <SolidColorBrush x:Key="StatusBadgeSuccessFgBrush" Color="#6CCB5F" />
+
+                    <SolidColorBrush x:Key="StatusBadgeCriticalBgBrush" Color="#26FF99A4" />
+                    <SolidColorBrush x:Key="StatusBadgeCriticalBorderBrush" Color="#4DFF99A4" />
+                    <SolidColorBrush x:Key="StatusBadgeCriticalFgBrush" Color="#FF99A4" />
+
+                    <SolidColorBrush x:Key="StatusBadgeCautionBgBrush" Color="#24F59E0B" />
+                    <SolidColorBrush x:Key="StatusBadgeCautionBorderBrush" Color="#4DF59E0B" />
+                    <SolidColorBrush x:Key="StatusBadgeCautionFgBrush" Color="#FBBF24" />
+                    <SolidColorBrush x:Key="SidebarCautionCardBgBrush" Color="#6E241704" />
+                    <SolidColorBrush x:Key="SidebarCautionCardBorderBrush" Color="#80F59E0B" />
+
+                    <SolidColorBrush x:Key="StatusBadgeNeutralBgBrush" Color="#1AFFFFFF" />
+                    <SolidColorBrush x:Key="StatusBadgeNeutralBorderBrush" Color="#26FFFFFF" />
+                    <SolidColorBrush x:Key="StatusBadgeNeutralFgBrush" Color="#A0A0A0" />
+
+                    <SolidColorBrush x:Key="CodeEditorSurfaceBrush" Color="#FF141416" />
+                    <SolidColorBrush x:Key="SegmentedInactiveTextBrush" Color="#A0A0A0" />
+                    <SolidColorBrush x:Key="SegmentedActiveTextBrush" Color="#000000" />
+                    <SolidColorBrush x:Key="SegmentedPillBrush" Color="#60CDFF" />
+                    <SolidColorBrush x:Key="SidebarSelectedItemBrush" Color="#18FFFFFF" />
+                    <SolidColorBrush x:Key="SidebarContentSurfaceBrush" Color="#FF1F1F22" />
+                    <SolidColorBrush x:Key="SidebarContentBorderBrush" Color="#1AFFFFFF" />
+
+                    <SolidColorBrush x:Key="StopButtonBgBrush" Color="#2D2324" />
+                    <SolidColorBrush x:Key="StopButtonHoverBgBrush" Color="#38292B" />
+                    <SolidColorBrush x:Key="StopButtonPressedBgBrush" Color="#231B1C" />
+                    <SolidColorBrush x:Key="StopButtonBorderBrush" Color="#26FFFFFF" />
+                    <SolidColorBrush x:Key="StopButtonDotBrush" Color="#F87171" />
+
+                    <SolidColorBrush x:Key="PadlockButtonBgBrush" Color="#09FFFFFF" />
+                    <SolidColorBrush x:Key="PadlockButtonBorderBrush" Color="#14FFFFFF" />
+                    <SolidColorBrush x:Key="PadlockActiveWrapBgBrush" Color="#1F00A2FF" />
+                    <SolidColorBrush x:Key="PadlockActiveWrapBorderBrush" Color="#5960CDFF" />
+                    <Color x:Key="PadlockShackleTopColor">#FFFFFF</Color>
+                    <Color x:Key="PadlockShackleMidColor">#D6DEE6</Color>
+                    <Color x:Key="PadlockShackleBottomColor">#9AA5B1</Color>
+                    <SolidColorBrush x:Key="StrategyPillBgBrush" Color="#1560CDFF" />
+                    <SolidColorBrush x:Key="StrategyPillBorderBrush" Color="#3360CDFF" />
+                </ResourceDictionary>
+
+                <ResourceDictionary x:Key="Light">
+                    <FontFamily x:Key="ContentControlThemeFontFamily">Segoe UI Variable Text, Segoe UI</FontFamily>
+                    <SolidColorBrush x:Key="FluentCardBackgroundBrush" Color="#D4FFFFFF" />
+                    <SolidColorBrush x:Key="FluentCardBorderBrush" Color="#18000000" />
+                    <SolidColorBrush x:Key="FluentCardInnerBackgroundBrush" Color="#CCF8F9FB" />
+                    <SolidColorBrush x:Key="AccentBlueBrush" Color="#0078D4" />
+                    <SolidColorBrush x:Key="AccentActionForegroundBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="OnlineGreenBrush" Color="#16A34A" />
+                    <SolidColorBrush x:Key="CriticalRedBrush" Color="#C42B1C" />
+
+                    <SolidColorBrush x:Key="StatusBadgeSuccessBgBrush" Color="#1F16A34A" />
+                    <SolidColorBrush x:Key="StatusBadgeSuccessBorderBrush" Color="#4015803D" />
+                    <SolidColorBrush x:Key="StatusBadgeSuccessFgBrush" Color="#15803D" />
+
+                    <SolidColorBrush x:Key="StatusBadgeCriticalBgBrush" Color="#1CC42B1C" />
+                    <SolidColorBrush x:Key="StatusBadgeCriticalBorderBrush" Color="#3DC42B1C" />
+                    <SolidColorBrush x:Key="StatusBadgeCriticalFgBrush" Color="#C42B1C" />
+
+                    <SolidColorBrush x:Key="StatusBadgeCautionBgBrush" Color="#249D5D00" />
+                    <SolidColorBrush x:Key="StatusBadgeCautionBorderBrush" Color="#409D5D00" />
+                    <SolidColorBrush x:Key="StatusBadgeCautionFgBrush" Color="#9D5D00" />
+                    <SolidColorBrush x:Key="SidebarCautionCardBgBrush" Color="#F0FFF4DC" />
+                    <SolidColorBrush x:Key="SidebarCautionCardBorderBrush" Color="#669D5D00" />
+
+                    <SolidColorBrush x:Key="StatusBadgeNeutralBgBrush" Color="#12000000" />
+                    <SolidColorBrush x:Key="StatusBadgeNeutralBorderBrush" Color="#1F000000" />
+                    <SolidColorBrush x:Key="StatusBadgeNeutralFgBrush" Color="#5C5C5C" />
+
+                    <SolidColorBrush x:Key="CodeEditorSurfaceBrush" Color="#E6FAFAFC" />
+                    <SolidColorBrush x:Key="SegmentedInactiveTextBrush" Color="#5C5C5C" />
+                    <SolidColorBrush x:Key="SegmentedActiveTextBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="SegmentedPillBrush" Color="#0078D4" />
+                    <SolidColorBrush x:Key="SidebarSelectedItemBrush" Color="#10000000" />
+                    <SolidColorBrush x:Key="SidebarContentSurfaceBrush" Color="#82FFFFFF" />
+                    <SolidColorBrush x:Key="SidebarContentBorderBrush" Color="#14000000" />
+
+                    <SolidColorBrush x:Key="StopButtonBgBrush" Color="#FDECEC" />
+                    <SolidColorBrush x:Key="StopButtonHoverBgBrush" Color="#FAD8D8" />
+                    <SolidColorBrush x:Key="StopButtonPressedBgBrush" Color="#F5C0C0" />
+                    <SolidColorBrush x:Key="StopButtonBorderBrush" Color="#44C42B1C" />
+                    <SolidColorBrush x:Key="StopButtonDotBrush" Color="#DC2626" />
+
+                    <SolidColorBrush x:Key="PadlockButtonBgBrush" Color="#0D000000" />
+                    <SolidColorBrush x:Key="PadlockButtonBorderBrush" Color="#20000000" />
+                    <SolidColorBrush x:Key="PadlockActiveWrapBgBrush" Color="#1F0078D4" />
+                    <SolidColorBrush x:Key="PadlockActiveWrapBorderBrush" Color="#660078D4" />
+                    <Color x:Key="PadlockShackleTopColor">#475569</Color>
+                    <Color x:Key="PadlockShackleMidColor">#64748B</Color>
+                    <Color x:Key="PadlockShackleBottomColor">#334155</Color>
+                    <SolidColorBrush x:Key="StrategyPillBgBrush" Color="#140078D4" />
+                    <SolidColorBrush x:Key="StrategyPillBorderBrush" Color="#380078D4" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <!-- Built-in CommunityToolkit Converters -->
+            <converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+            <converters:BoolToVisibilityConverter x:Key="InverseBoolToVisibilityConverter" TrueValue="Collapsed" FalseValue="Visible" />
+            <converters:BoolNegationConverter x:Key="BoolNegationConverter" />
+
+            <!-- Windows 11 Native Variable Text & Cascadia Code Fonts -->
+            <FontFamily x:Key="AppPrimaryFont">Segoe UI Variable Text, Segoe UI</FontFamily>
+            <FontFamily x:Key="ContentControlThemeFontFamily">Segoe UI Variable Text, Segoe UI</FontFamily>
+            <FontFamily x:Key="AppMonospaceFont">Cascadia Code, Consolas</FontFamily>
+
+            <!-- Subtle Optical LED & Padlock Glow Brushes -->
+            <RadialGradientBrush x:Key="SubtleLedGlowBrush" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                <GradientStop Color="#456CCB5F" Offset="0.0" />
+                <GradientStop Color="#156CCB5F" Offset="0.48" />
+                <GradientStop Color="#006CCB5F" Offset="1.0" />
+            </RadialGradientBrush>
+
+            <RadialGradientBrush x:Key="PadlockBlueGlowBrush" Center="0.5,0.5" RadiusX="0.5" RadiusY="0.5">
+                <GradientStop Color="#5500A2FF" Offset="0.0" />
+                <GradientStop Color="#1800A2FF" Offset="0.52" />
+                <GradientStop Color="#0000A2FF" Offset="1.0" />
+            </RadialGradientBrush>
+
+            <!-- Native Windows 11 Elevated Stop Button (Theme-aware Light/Dark + crisp Disabled state) -->
+            <Style x:Key="Win11StopButtonStyle" TargetType="Button">
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="6" />
+                <Setter Property="Height" Value="34" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Padding" Value="16,5,16,6" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="Background" Value="{ThemeResource StopButtonBgBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource StopButtonBorderBrush}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <ContentPresenter x:Name="ContentPresenter"
+                                              Background="{TemplateBinding Background}"
+                                              BorderBrush="{TemplateBinding BorderBrush}"
+                                              BorderThickness="{TemplateBinding BorderThickness}"
+                                              CornerRadius="{TemplateBinding CornerRadius}"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              Padding="{TemplateBinding Padding}"
+                                              HorizontalContentAlignment="Center"
+                                              VerticalContentAlignment="Center">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="ContentPresenter.Background" Value="{ThemeResource StopButtonHoverBgBrush}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="ContentPresenter.Background" Value="{ThemeResource StopButtonPressedBgBrush}" />
+                                                <Setter Target="ContentPresenter.Opacity" Value="0.92" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="ContentPresenter.Background" Value="{ThemeResource FluentCardInnerBackgroundBrush}" />
+                                                <Setter Target="ContentPresenter.BorderBrush" Value="{ThemeResource FluentCardBorderBrush}" />
+                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}" />
+                                                <Setter Target="ContentPresenter.Opacity" Value="0.65" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </ContentPresenter>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Theme-Reactive Diagnostic Card Button Style -->
+            <Style x:Key="DiagnosticCardButtonStyle" TargetType="Button">
+                <Setter Property="Background" Value="{ThemeResource FluentCardInnerBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource FluentCardBorderBrush}" />
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Padding" Value="12,10,12,10" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <ContentPresenter x:Name="ContentPresenter"
+                                              Background="{TemplateBinding Background}"
+                                              BorderBrush="{TemplateBinding BorderBrush}"
+                                              BorderThickness="{TemplateBinding BorderThickness}"
+                                              CornerRadius="{TemplateBinding CornerRadius}"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              Padding="{TemplateBinding Padding}"
+                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="ContentPresenter.Background" Value="{ThemeResource FluentCardBackgroundBrush}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="ContentPresenter.Opacity" Value="0.90" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </ContentPresenter>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Compact Toolbar Button Style -->
+            <Style x:Key="ToolbarButtonStyle" TargetType="Button">
+                <Setter Property="Height" Value="30" />
+                <Setter Property="Padding" Value="10,0" />
+                <Setter Property="CornerRadius" Value="5" />
+                <Setter Property="FontSize" Value="12" />
+            </Style>
+
+            <!-- Fluent Cyan Primary Action Button (Locked ControlTemplate so Disabled doesn't resize) -->
+            <Style x:Key="FluentCyanButtonStyle" TargetType="Button">
+                <Setter Property="Background" Value="{ThemeResource AccentBlueBrush}" />
+                <Setter Property="Foreground" Value="{ThemeResource AccentActionForegroundBrush}" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="5" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="FontSize" Value="12.5" />
+                <Setter Property="Height" Value="32" />
+                <Setter Property="Padding" Value="12,5,12,6" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <ContentPresenter x:Name="ContentPresenter"
+                                              Background="{TemplateBinding Background}"
+                                              BorderBrush="{TemplateBinding BorderBrush}"
+                                              BorderThickness="{TemplateBinding BorderThickness}"
+                                              CornerRadius="{TemplateBinding CornerRadius}"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              Padding="{TemplateBinding Padding}"
+                                              HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="ContentPresenter.Opacity" Value="0.88" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="ContentPresenter.Opacity" Value="0.76" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="ContentPresenter.Background" Value="{ThemeResource FluentCardInnerBackgroundBrush}" />
+                                                <Setter Target="ContentPresenter.BorderBrush" Value="{ThemeResource FluentCardBorderBrush}" />
+                                                <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TextFillColorDisabledBrush}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </ContentPresenter>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Donate Emerald Action Button (Slightly refreshed vibrant teal-emerald) -->
+            <Style x:Key="DonateGreenButtonStyle" TargetType="Button">
+                <Setter Property="Background" Value="#149F77" />
+                <Setter Property="Foreground" Value="#FFFFFF" />
+                <Setter Property="BorderBrush" Value="#4434D399" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="6" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="FontSize" Value="13" />
+                <Setter Property="Height" Value="36" />
+                <Setter Property="Padding" Value="20,0" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <ContentPresenter x:Name="ContentPresenter"
+                                              Background="{TemplateBinding Background}"
+                                              BorderBrush="{TemplateBinding BorderBrush}"
+                                              BorderThickness="{TemplateBinding BorderThickness}"
+                                              CornerRadius="{TemplateBinding CornerRadius}"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              Padding="{TemplateBinding Padding}"
+                                              HorizontalContentAlignment="Center"
+                                              VerticalContentAlignment="Center">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="ContentPresenter.Background" Value="#17B588" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="ContentPresenter.Background" Value="#0F8261" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </ContentPresenter>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Refined Emerald "ИГРАТЬ" Play Button -->
+            <Style x:Key="SteamPlayButtonStyle" TargetType="Button">
+                <Setter Property="Foreground" Value="#FFFFFF" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="CornerRadius" Value="4" />
+                <Setter Property="Height" Value="42" />
+                <Setter Property="FontWeight" Value="Bold" />
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="Padding" Value="16,0" />
+                <Setter Property="Background">
+                    <Setter.Value>
+                        <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                            <GradientStop Color="#209E46" Offset="0" />
+                            <GradientStop Color="#198539" Offset="1" />
+                        </LinearGradientBrush>
+                    </Setter.Value>
+                </Setter>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <ContentPresenter x:Name="ContentPresenter"
+                                              Background="{TemplateBinding Background}"
+                                              BorderBrush="{TemplateBinding BorderBrush}"
+                                              BorderThickness="{TemplateBinding BorderThickness}"
+                                              CornerRadius="{TemplateBinding CornerRadius}"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              Padding="{TemplateBinding Padding}"
+                                              HorizontalContentAlignment="Center"
+                                              VerticalContentAlignment="Center">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="ContentPresenter.Background">
+                                                    <Setter.Value>
+                                                        <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                                                            <GradientStop Color="#27B351" Offset="0" />
+                                                            <GradientStop Color="#1E9942" Offset="1" />
+                                                        </LinearGradientBrush>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="ContentPresenter.Background" Value="#167431" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </ContentPresenter>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- Segmented Transparent Tab Button Style for Smooth Sliding Pill -->
+            <Style x:Key="SegmentedTabButtonStyle" TargetType="Button">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <ContentPresenter x:Name="ContentPresenter"
+                                              Background="Transparent"
+                                              BorderThickness="0"
+                                              Content="{TemplateBinding Content}"
+                                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                                              HorizontalContentAlignment="Center"
+                                              VerticalContentAlignment="Center" />
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="FluentSurfaceCardStyle" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource FluentCardBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource FluentCardBorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Padding" Value="16,14" />
+            </Style>
+
+            <Style x:Key="FluentNestedTileStyle" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource FluentCardInnerBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource FluentCardBorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="6" />
+                <Setter Property="Padding" Value="12,10" />
+            </Style>
+
+            <Style x:Key="StatusPillBorderStyle" TargetType="Border">
+                <Setter Property="CornerRadius" Value="12" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Padding" Value="10,3" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

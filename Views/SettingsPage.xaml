@@ -1,0 +1,379 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Page
+    x:Class="ZapretFK.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    NavigationCacheMode="Required"
+    Background="Transparent">
+
+    <Grid RowDefinitions="Auto,*" Padding="18,6,18,8" MaxWidth="1040" RowSpacing="6">
+
+        <!-- 1. Top Header Bar with "Найти параметр..." Search (Clean Windows 11 Look, No Extra Left Icon) -->
+        <Border Grid.Row="0" Style="{StaticResource FluentSurfaceCardStyle}" Padding="14,7">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Text="{x:Bind ViewModel.NavSettingsLabel, Mode=OneWay}" FontSize="15.5" FontWeight="SemiBold" />
+                    <TextBlock Text="Персонализация, автозапуск служб, меню трея и сетевые параметры"
+                               FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+
+                <AutoSuggestBox x:Name="SettingsSearchBox"
+                                Grid.Column="1"
+                                Width="280"
+                                VerticalAlignment="Center"
+                                PlaceholderText="Найти параметр..."
+                                QueryIcon="Find"
+                                Text="{x:Bind ViewModel.SettingsSearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                TextChanged="SettingsSearchBox_TextChanged" />
+            </Grid>
+        </Border>
+
+        <!-- 2. Balanced Symmetrical 2-Column All-On-Screen Settings Layout (Zero scrolling, stretches to fill height) -->
+        <Grid Grid.Row="1">
+            <Grid x:Name="SettingsColumnsGrid" ColumnDefinitions="*,*" ColumnSpacing="12">
+
+                    <!-- LEFT COLUMN -->
+                    <Grid Grid.Column="0" RowDefinitions="Auto,Auto" RowSpacing="8" VerticalAlignment="Top">
+
+                        <!-- Group 1: Персонализация и интерфейс -->
+                        <Border x:Name="CardPersonalization" Grid.Row="0" Style="{StaticResource FluentSurfaceCardStyle}" Padding="12,7">
+                            <StackPanel Spacing="6">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon Glyph="&#xE790;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="13.5" VerticalAlignment="Center" />
+                                    <TextBlock Text="Персонализация и интерфейс" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <Border x:Name="RowTheme" Style="{StaticResource FluentNestedTileStyle}" Padding="10,5"
+                                        Tag="тема оформления dark light system тема тёмная светлая системная внешний вид интерфейс">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                        <FontIcon Grid.Column="0" Glyph="&#xE771;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="14" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Тема оформления" FontSize="12" FontWeight="SemiBold" />
+                                            <TextBlock Text="Системная, тёмная или светлая" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                        <ComboBox Grid.Column="2" SelectedIndex="{x:Bind ViewModel.ThemeIndex, Mode=TwoWay}" Width="122" Height="30" Padding="10,0,8,0" FontSize="11.5" VerticalAlignment="Center" VerticalContentAlignment="Center">
+                                            <ComboBoxItem Content="Системная" />
+                                            <ComboBoxItem Content="Тёмная" />
+                                            <ComboBoxItem Content="Светлая" />
+                                        </ComboBox>
+                                    </Grid>
+                                </Border>
+
+                                <Border x:Name="RowLang" Style="{StaticResource FluentNestedTileStyle}" Padding="10,5"
+                                        Tag="язык интерфейса русский english language перевод локализация">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                        <FontIcon Grid.Column="0" Glyph="&#xF2B7;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="14" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Язык интерфейса" FontSize="12" FontWeight="SemiBold" />
+                                            <TextBlock Text="Русский или английский язык" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                        <ComboBox Grid.Column="2" SelectedIndex="{x:Bind ViewModel.LanguageIndex, Mode=TwoWay}" Width="122" Height="30" Padding="10,0,8,0" FontSize="11.5" VerticalAlignment="Center" VerticalContentAlignment="Center">
+                                            <ComboBoxItem Content="Русский" />
+                                            <ComboBoxItem Content="English" />
+                                        </ComboBox>
+                                    </Grid>
+                                </Border>
+
+                                <Border x:Name="RowHardwareAccel" Style="{StaticResource FluentNestedTileStyle}" Padding="10,5"
+                                        Tag="аппаратное ускорение gpu графика производительность плавность анимации дискорд">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                        <FontIcon Grid.Column="0" Glyph="&#xE7F4;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="14" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Аппаратное ускорение" FontSize="12" FontWeight="SemiBold" />
+                                            <TextBlock Text="Использовать GPU для плавности интерфейса"
+                                                       FontSize="10.5"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                       Visibility="{x:Bind ViewModel.HardwareAcceleration, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                            <TextBlock Text="GPU отключён — интерфейс может работать менее плавно"
+                                                       FontSize="10.5"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Foreground="{ThemeResource StatusBadgeCautionFgBrush}"
+                                                       Visibility="{x:Bind ViewModel.IsHardwareAccelerationDisabled, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                        </StackPanel>
+                                        <ToggleSwitch x:Name="ToggleHardwareAcceleration"
+                                                      Grid.Column="2"
+                                                      IsOn="{x:Bind ViewModel.HardwareAcceleration, Mode=OneWay}"
+                                                      Toggled="ToggleHardwareAcceleration_Toggled"
+                                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Group 2: Служба и автозапуск -->
+                        <Border x:Name="CardAutostart" Grid.Row="1" Style="{StaticResource FluentSurfaceCardStyle}" Padding="12,7" VerticalAlignment="Top">
+                            <Grid x:Name="AutostartRowsGrid" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="5">
+                                <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8" Margin="0,0,0,1">
+                                    <FontIcon Glyph="&#xE9D9;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="13.5" VerticalAlignment="Center" />
+                                    <TextBlock Text="Служба и автозапуск" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <Border x:Name="RowAutostartWinws" Grid.Row="1" Style="{StaticResource FluentNestedTileStyle}" Padding="10,5" VerticalAlignment="Stretch"
+                                        Tag="автозапуск службы winws обход блокировок загрузка windows">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalAlignment="Center">
+                                        <FontIcon Grid.Column="0" Glyph="&#xE950;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="14" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Автозапуск службы winws" FontSize="12" FontWeight="SemiBold" />
+                                            <TextBlock Text="Служба обхода запускается вместе с Windows" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                        <ToggleSwitch Grid.Column="2" IsOn="{x:Bind ViewModel.AutostartWinws, Mode=TwoWay}"
+                                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+
+                                <Border x:Name="RowAutostartApp" Grid.Row="2" Style="{StaticResource FluentNestedTileStyle}" Padding="10,5" VerticalAlignment="Stretch"
+                                        Tag="автозапуск программы zapret fk вход windows приложение">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalAlignment="Center">
+                                        <FontIcon Grid.Column="0" Glyph="&#xE71D;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="14" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Автозапуск программы" FontSize="12" FontWeight="SemiBold" />
+                                            <TextBlock Text="Открывать Zapret FK автоматически при входе" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                        <ToggleSwitch Grid.Column="2" IsOn="{x:Bind ViewModel.AutostartApp, Mode=TwoWay}"
+                                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+
+                                <Border x:Name="RowStartMinimized" Grid.Row="3" Style="{StaticResource FluentNestedTileStyle}" Padding="10,5" VerticalAlignment="Stretch"
+                                        Tag="запускаться свёрнутым свернутым трей старт скрыто">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalAlignment="Center">
+                                        <FontIcon Grid.Column="0" Glyph="&#xE921;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="14" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Запускаться свёрнутым в трей" FontSize="12" FontWeight="SemiBold" />
+                                            <TextBlock Text="Скрывать окно при автозапуске системы" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                        <ToggleSwitch Grid.Column="2" IsOn="{x:Bind ViewModel.StartMinimized, Mode=TwoWay}"
+                                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+
+                                <Border x:Name="RowCloseToTray" Grid.Row="4" Style="{StaticResource FluentNestedTileStyle}" Padding="10,5" VerticalAlignment="Stretch"
+                                        Tag="сворачивать сворачивать в трей при закрытии крестик выход">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalAlignment="Center">
+                                        <FontIcon Grid.Column="0" Glyph="&#xE8BB;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="14" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Сворачивать в трей при закрытии" FontSize="12" FontWeight="SemiBold" />
+                                            <TextBlock Text="Кнопка закрытия прячет окно в трей" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                        <ToggleSwitch Grid.Column="2" IsOn="{x:Bind ViewModel.MinimizeToTrayOnClose, Mode=TwoWay}"
+                                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+
+                                <Border x:Name="RowAutostartProxy" Grid.Row="5" Style="{StaticResource FluentNestedTileStyle}" Padding="10,5" VerticalAlignment="Stretch"
+                                        Tag="автозапуск прокси telegram mtproto tgwsproxy телеграмм">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" VerticalAlignment="Center">
+                                        <Viewbox Grid.Column="0" Width="14" Height="14" VerticalAlignment="Center">
+                                            <Canvas Width="24" Height="24">
+                                                <Path Data="M21.93,3.29 C22.17,2.39 21.39,1.62 20.52,1.96 L2.43,8.98 C1.47,9.35 1.50,10.72 2.48,11.04 L7.12,12.56 L17.91,5.76 C18.18,5.59 18.43,5.96 18.20,6.17 L9.46,14.12 L9.13,19.04 C9.61,19.04 9.83,18.82 10.10,18.56 L12.42,16.30 L17.24,19.86 C18.13,20.35 18.77,20.10 19.00,19.03 L21.93,3.29 Z"
+                                                      Fill="{ThemeResource TextFillColorPrimaryBrush}" />
+                                            </Canvas>
+                                        </Viewbox>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Автозапуск прокси Telegram" FontSize="12" FontWeight="SemiBold" />
+                                            <TextBlock Text="Автостарт MTProto-прокси при открытии" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                        <ToggleSwitch Grid.Column="2" IsOn="{x:Bind ViewModel.AutostartProxy, Mode=TwoWay}"
+                                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- RIGHT COLUMN -->
+                    <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" VerticalAlignment="Top">
+
+                        <!-- Group 3: Сеть и совместимость -->
+                        <Border x:Name="CardNetwork" Grid.Row="0" Style="{StaticResource FluentSurfaceCardStyle}" Padding="11,6">
+                            <StackPanel Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon Glyph="&#xE774;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="13.5" VerticalAlignment="Center" />
+                                    <TextBlock Text="Сеть и совместимость" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <Border x:Name="RowFlushDns" Style="{StaticResource FluentNestedTileStyle}" Padding="10,3"
+                                        Tag="очищать кэш dns при старте flushdns сброс днс сеть">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                        <FontIcon Grid.Column="0" Glyph="&#xE774;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="14" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Очищать кэш DNS при старте" FontSize="12" FontWeight="SemiBold" />
+                                            <TextBlock Text="Сброс системного кэша (ipconfig /flushdns)" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                        <ToggleSwitch Grid.Column="2" IsOn="{x:Bind ViewModel.FlushDnsOnStart, Mode=TwoWay}"
+                                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+
+                                <Border x:Name="RowQuic" Style="{StaticResource FluentNestedTileStyle}" Padding="10,3"
+                                        Tag="отключение протокола quic http3 udp 443 youtube 4k браузер сеть">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                        <FontIcon Grid.Column="0" Glyph="&#xE968;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="14" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Отключение QUIC (HTTP/3)" FontSize="12" FontWeight="SemiBold" />
+                                            <TextBlock Text="Переводит браузеры на TCP HTTP/2 для видео" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                        <ToggleSwitch Grid.Column="2" IsOn="{x:Bind ViewModel.DisableQuic, Mode=TwoWay}"
+                                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+
+                                <Border x:Name="RowWinDivertCompat" Style="{StaticResource FluentNestedTileStyle}" Padding="10,3"
+                                        Tag="оптимизация сети windows 11 lso rsc tcp timestamps windivert адаптер">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                        <FontIcon Grid.Column="0" Glyph="&#xE839;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="14" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Оптимизация сети (LSO / RSC / TCP)" FontSize="12" FontWeight="SemiBold" />
+                                            <TextBlock Text="Отключает LSO/RSC на адаптере для WinDivert" FontSize="10.5" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                        <ToggleSwitch Grid.Column="2" IsOn="{x:Bind ViewModel.WinDivertNetworkOptimization, Mode=TwoWay}"
+                                                      IsEnabled="{x:Bind ViewModel.IsNotTogglingNetworkCompat, Mode=OneWay}"
+                                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Group 4: Журнал и обновления -->
+                        <Border x:Name="CardLogsUpdates" Grid.Row="1" Style="{StaticResource FluentSurfaceCardStyle}" Padding="11,6">
+                            <StackPanel Spacing="4">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon Glyph="&#xE756;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="13.5" VerticalAlignment="Center" />
+                                    <TextBlock Text="Журнал и обновления" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <Border x:Name="RowLogs" Style="{StaticResource FluentNestedTileStyle}" Padding="10,3"
+                                        Tag="вести журнал работы логи консоль диагностика запись событий">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                        <FontIcon Grid.Column="0" Glyph="&#xE756;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="14" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Вести журнал работы (логи)" FontSize="12" FontWeight="SemiBold" />
+                                            <TextBlock Text="Запись событий; отключение снижает нагрузку" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                        <ToggleSwitch Grid.Column="2" IsOn="{x:Bind ViewModel.EnableLogging, Mode=TwoWay}"
+                                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+
+                                <Border x:Name="RowAutoCheck" Style="{StaticResource FluentNestedTileStyle}" Padding="10,3"
+                                        Tag="автоматическая проверка обновлений при запуске релизы flowseal">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                        <FontIcon Grid.Column="0" Glyph="&#xE895;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="14" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Автопроверка обновлений" FontSize="12" FontWeight="SemiBold" />
+                                            <TextBlock Text="Проверять свежие релизы Zapret FK при старте" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                        <ToggleSwitch Grid.Column="2" IsOn="{x:Bind ViewModel.AutoCheckUpdates, Mode=TwoWay}"
+                                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+
+                                <Border x:Name="RowAutoInstall" Style="{StaticResource FluentNestedTileStyle}" Padding="10,3"
+                                        Tag="автоматическая установка обновлений скачать автообновление">
+                                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                        <FontIcon Grid.Column="0" Glyph="&#xE896;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="14" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="Автоустановка обновлений" FontSize="12" FontWeight="SemiBold" />
+                                            <TextBlock Text="Скачивать и применять обновления автоматически" FontSize="10.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                        <ToggleSwitch Grid.Column="2" IsOn="{x:Bind ViewModel.AutoInstallUpdates, Mode=TwoWay}"
+                                                      OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Group 5: Контекстное меню в трее -->
+                        <Border x:Name="CardTrayMenu" Grid.Row="2" Style="{StaticResource FluentSurfaceCardStyle}" Padding="11,6" VerticalAlignment="Top">
+                            <Grid RowDefinitions="Auto,Auto" RowSpacing="4">
+                                <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
+                                    <FontIcon Glyph="&#xE700;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="13.5" VerticalAlignment="Center" />
+                                    <TextBlock Text="Контекстное меню в трее" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </StackPanel>
+
+                                <Grid x:Name="TrayTilesGrid" Grid.Row="1" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+                                    <Border x:Name="RowTrayStrategies" Grid.Row="0" Grid.Column="0" Style="{StaticResource FluentNestedTileStyle}" Padding="9,3" VerticalAlignment="Top"
+                                            Tag="трей контекстное меню стратегии обхода winws">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" VerticalAlignment="Center">
+                                            <FontIcon Grid.Column="0" Glyph="&#xE8AB;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="13" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="Стратегии" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            <ToggleSwitch Grid.Column="2" IsOn="{x:Bind ViewModel.TraySubmenuStrategies, Mode=TwoWay}"
+                                                          OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+
+                                    <Border x:Name="RowTrayGameFilter" Grid.Row="0" Grid.Column="1" Style="{StaticResource FluentNestedTileStyle}" Padding="9,3" VerticalAlignment="Top"
+                                            Tag="трей контекстное меню игровой фильтр game filter">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" VerticalAlignment="Center">
+                                            <FontIcon Grid.Column="0" Glyph="&#xE7FC;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="13" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="Game Filter" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            <ToggleSwitch Grid.Column="2" IsOn="{x:Bind ViewModel.TraySubmenuGameFilter, Mode=TwoWay}"
+                                                          OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+
+                                    <Border x:Name="RowTrayIpset" Grid.Row="1" Grid.Column="0" Style="{StaticResource FluentNestedTileStyle}" Padding="9,3" VerticalAlignment="Top"
+                                            Tag="трей контекстное меню ipset фильтр диапазоны">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" VerticalAlignment="Center">
+                                            <FontIcon Grid.Column="0" Glyph="&#xE71C;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="13" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="IPSet фильтр" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            <ToggleSwitch Grid.Column="2" IsOn="{x:Bind ViewModel.TraySubmenuIpsetFilter, Mode=TwoWay}"
+                                                          OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+
+                                    <Border x:Name="RowTrayOpen" Grid.Row="1" Grid.Column="1" Style="{StaticResource FluentNestedTileStyle}" Padding="9,3" VerticalAlignment="Top"
+                                            Tag="трей контекстное меню открыть раздел навигация">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" VerticalAlignment="Center">
+                                            <FontIcon Grid.Column="0" Glyph="&#xE8A7;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="13" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="Открыть раздел" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            <ToggleSwitch Grid.Column="2" IsOn="{x:Bind ViewModel.TraySubmenuOpen, Mode=TwoWay}"
+                                                          OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+
+                                    <Border x:Name="RowTrayTools" Grid.Row="2" Grid.Column="0" Style="{StaticResource FluentNestedTileStyle}" Padding="9,3" VerticalAlignment="Top"
+                                            Tag="трей контекстное меню инструменты bin логи домены">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" VerticalAlignment="Center">
+                                            <FontIcon Grid.Column="0" Glyph="&#xE90F;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="13" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="Инструменты" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            <ToggleSwitch Grid.Column="2" IsOn="{x:Bind ViewModel.TrayTools, Mode=TwoWay}"
+                                                          OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+
+                                    <Border x:Name="RowTrayQuick" Grid.Row="2" Grid.Column="1" Style="{StaticResource FluentNestedTileStyle}" Padding="9,3" VerticalAlignment="Top"
+                                            Tag="трей контекстное меню быстрые настройки переключатели">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" VerticalAlignment="Center">
+                                            <FontIcon Grid.Column="0" Glyph="&#xE713;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="13" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="Быстрые опции" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            <ToggleSwitch Grid.Column="2" IsOn="{x:Bind ViewModel.TrayQuickSettings, Mode=TwoWay}"
+                                                          OnContent="" OffContent="" MinWidth="0" VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Grid>
+
+                <!-- Empty Search State -->
+                <Border x:Name="EmptySearchCard"
+                        Style="{StaticResource FluentSurfaceCardStyle}"
+                        Padding="24"
+                        VerticalAlignment="Top"
+                        Visibility="Collapsed">
+                    <StackPanel Spacing="10" HorizontalAlignment="Center">
+                        <TextBlock x:Name="EmptySearchTitle" Text="Параметры не найдены" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                        <TextBlock Text="Попробуйте ввести другое ключевое слово (например: тема, трей, dns, quic, прокси)."
+                                   FontSize="12.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" />
+                        <Button Content="Сбросить поиск" Click="BtnResetSearch_Click" HorizontalAlignment="Center" />
+                    </StackPanel>
+                </Border>
+        </Grid>
+    </Grid>
+</Page>

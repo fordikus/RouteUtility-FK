@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Page
+    x:Class="ZapretFK.Views.TgProxyPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    NavigationCacheMode="Enabled"
+    Background="Transparent">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Padding="18,10,18,14" MaxWidth="1040" HorizontalAlignment="Stretch">
+
+            <!-- Single Clean Card Matching User's Reference Screenshot -->
+            <Border Style="{StaticResource FluentSurfaceCardStyle}" Padding="20,18" VerticalAlignment="Top">
+                <StackPanel Spacing="14">
+
+                    <!-- 1. Header Row: Title + Settings Button -->
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="Telegram-прокси" FontSize="15.5" FontWeight="SemiBold" />
+                            <TextBlock Text="Встроенный клиентский MTProto WebSocket прокси"
+                                       FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+
+                        <Button Grid.Column="1"
+                                Height="32"
+                                Padding="16,0"
+                                CornerRadius="5"
+                                Content="Настройки"
+                                FontSize="12.5"
+                                FontWeight="SemiBold"
+                                VerticalAlignment="Center"
+                                Click="BtnProxySettings_Click" />
+                    </Grid>
+
+                    <!-- 2. Subtitle Description -->
+                    <TextBlock Text="Встроенный MTProto-прокси: Telegram Desktop подключается к 127.0.0.1, а трафик идёт через WebSocket к серверам Telegram."
+                               FontSize="12.5"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap" />
+
+                    <!-- 3. 4 Telemetry KPI Tiles -->
+                    <Grid ColumnDefinitions="*,*,*,*" ColumnSpacing="10">
+                        <Border Grid.Column="0" Style="{StaticResource FluentNestedTileStyle}" Padding="14,10">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Служба" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <Border HorizontalAlignment="Left" CornerRadius="12" Padding="9,3"
+                                        Background="{ThemeResource StatusBadgeSuccessBgBrush}"
+                                        BorderBrush="{ThemeResource StatusBadgeSuccessBorderBrush}"
+                                        BorderThickness="1"
+                                        Visibility="{x:Bind ViewModel.IsTgProxyRunning, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Ellipse Width="7" Height="7" Fill="{ThemeResource StatusBadgeSuccessFgBrush}" />
+                                        <TextBlock Text="{x:Bind ViewModel.TgProxyStatusText, Mode=OneWay}"
+                                                   FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="{ThemeResource StatusBadgeSuccessFgBrush}" />
+                                    </StackPanel>
+                                </Border>
+                                <Border HorizontalAlignment="Left" CornerRadius="12" Padding="9,3"
+                                        Background="{ThemeResource StatusBadgeNeutralBgBrush}"
+                                        BorderBrush="{ThemeResource StatusBadgeNeutralBorderBrush}"
+                                        BorderThickness="1"
+                                        Visibility="{x:Bind ViewModel.IsTgProxyRunning, Mode=OneWay, Converter={StaticResource InverseBoolToVisibilityConverter}}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <Ellipse Width="7" Height="7" Fill="{ThemeResource StatusBadgeNeutralFgBrush}" />
+                                        <TextBlock Text="{x:Bind ViewModel.TgProxyStatusText, Mode=OneWay}"
+                                                   FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="{ThemeResource StatusBadgeNeutralFgBrush}" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="1" Style="{StaticResource FluentNestedTileStyle}" Padding="14,10">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Адрес и порт" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Text="{x:Bind ViewModel.TgProxyAddressText, Mode=OneWay}"
+                                           FontSize="13.5" FontWeight="SemiBold"
+                                           FontFamily="{StaticResource AppMonospaceFont}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="2" Style="{StaticResource FluentNestedTileStyle}" Padding="14,10">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Соединения" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Text="{x:Bind ViewModel.TgProxyConnectionsText, Mode=OneWay}"
+                                           FontSize="13.5" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="3" Style="{StaticResource FluentNestedTileStyle}" Padding="14,10">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Трафик сессии" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock Text="{x:Bind ViewModel.TgProxyTrafficText, Mode=OneWay}"
+                                           FontSize="13.5" FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- 4. Full-Width Quick Connection Link Tile -->
+                    <Border Style="{StaticResource FluentNestedTileStyle}" Padding="14,12">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Ссылка быстрого подключения в Telegram:"
+                                       FontSize="12"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <Border Height="36"
+                                    Padding="12,0"
+                                    CornerRadius="6"
+                                    Background="{ThemeResource CodeEditorSurfaceBrush}"
+                                    BorderBrush="{ThemeResource FluentCardBorderBrush}"
+                                    BorderThickness="1">
+                                <TextBlock Text="{x:Bind ViewModel.TgProxyLink, Mode=OneWay}"
+                                           IsTextSelectionEnabled="True"
+                                           FontFamily="{StaticResource AppMonospaceFont}"
+                                           FontSize="12"
+                                           Foreground="{ThemeResource AccentBlueBrush}"
+                                           VerticalAlignment="Center"
+                                           TextTrimming="CharacterEllipsis" />
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 5. 5 Equal-Width Action Buttons Row -->
+                    <Grid ColumnDefinitions="*,*,*,*,*" ColumnSpacing="8">
+                        <Button Grid.Column="0"
+                                Content="Запустить"
+                                Height="34"
+                                CornerRadius="5"
+                                FontSize="12.5"
+                                FontWeight="SemiBold"
+                                HorizontalAlignment="Stretch"
+                                Command="{x:Bind ViewModel.StartTgProxyCommand}"
+                                IsEnabled="{x:Bind ViewModel.CanStartTgProxy, Mode=OneWay}" />
+
+                        <Button Grid.Column="1"
+                                Content="Остановить"
+                                Style="{StaticResource Win11StopButtonStyle}"
+                                Height="34"
+                                FontSize="12.5"
+                                HorizontalAlignment="Stretch"
+                                Command="{x:Bind ViewModel.StopTgProxyCommand}"
+                                IsEnabled="{x:Bind ViewModel.IsTgProxyRunning, Mode=OneWay}" />
+
+                        <Button Grid.Column="2"
+                                Content="Перезапустить"
+                                Height="34"
+                                CornerRadius="5"
+                                FontSize="12.5"
+                                FontWeight="SemiBold"
+                                HorizontalAlignment="Stretch"
+                                Command="{x:Bind ViewModel.RestartTgProxyCommand}" />
+
+                        <Button Grid.Column="3"
+                                Content="Скопировать ссылку"
+                                Height="34"
+                                CornerRadius="5"
+                                FontSize="12.5"
+                                FontWeight="SemiBold"
+                                HorizontalAlignment="Stretch"
+                                Command="{x:Bind ViewModel.CopyTgLinkCommand}" />
+
+                        <Button Grid.Column="4"
+                                Style="{StaticResource ToolbarButtonStyle}"
+                                Content="Открыть в Telegram"
+                                Height="34"
+                                FontSize="12.5"
+                                FontWeight="SemiBold"
+                                Padding="11,5,11,6"
+                                VerticalAlignment="Center"
+                                HorizontalAlignment="Stretch"
+                                Click="BtnOpenTelegram_Click" />
+                    </Grid>
+
+                    <!-- Subtle Divider -->
+                    <Border Height="1" Background="{ThemeResource FluentCardBorderBrush}" Margin="0,2" />
+
+                    <!-- 6. 3 Clean Benefit Info Cards -->
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                        <Border Grid.Column="0" Style="{StaticResource FluentNestedTileStyle}" Padding="14,12">
+                            <StackPanel Spacing="7">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon Glyph="&#xEA18;" FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                              FontSize="15" Foreground="{ThemeResource AccentBlueBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Text="Обход ограничений" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Text="Трафик маскируется под TLS WebSocket, стабильно пропуская медиа и звонки без блокировок РКН."
+                                           FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="1" Style="{StaticResource FluentNestedTileStyle}" Padding="14,12">
+                            <StackPanel Spacing="7">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon Glyph="&#xE945;" FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                              FontSize="15" Foreground="{ThemeResource StatusBadgeSuccessFgBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Text="Локальная скорость" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Text="Прокси крутится на 127.0.0.1 без задержек и перегрузок публичных серверов. Чистые аудио-звонки."
+                                           FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="2" Style="{StaticResource FluentNestedTileStyle}" Padding="14,12">
+                            <StackPanel Spacing="7">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon Glyph="&#xE72E;" FontFamily="{ThemeResource SymbolThemeFontFamily}"
+                                              FontSize="15" Foreground="#C084FC" VerticalAlignment="Center" />
+                                    <TextBlock Text="Приватность" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Text="Секретный ключ генерируется индивидуально на вашем устройстве, исключая чужие рекламные каналы."
+                                           FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                </StackPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</Page>

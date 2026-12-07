@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Page
+    x:Class="ZapretFK.Views.HostsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    NavigationCacheMode="Enabled"
+    Background="Transparent">
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*" Padding="18,10,18,14" MaxWidth="1040" RowSpacing="10">
+
+        <!-- 1. Page Header Card (Clean header without left icon) -->
+        <Border Grid.Row="0" Style="{StaticResource FluentSurfaceCardStyle}" Padding="16,12">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Text="Редактор системного hosts" FontSize="16.5" FontWeight="SemiBold" />
+                    <TextBlock Text="Прямое редактирование C:\Windows\System32\drivers\etc\hosts"
+                               FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                </StackPanel>
+
+                <Border Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource StatusPillBorderStyle}"
+                        Background="{ThemeResource FluentCardInnerBackgroundBrush}"
+                        BorderBrush="{ThemeResource FluentCardBorderBrush}"
+                        Padding="12,5">
+                    <TextBlock Text="{x:Bind ViewModel.HostsStatsText, Mode=OneWay}"
+                               FontSize="12" FontWeight="SemiBold"
+                               FontFamily="{StaticResource AppMonospaceFont}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- 2. Monochrome Fluent Action Toolbar -->
+        <Border Grid.Row="1" Style="{StaticResource FluentSurfaceCardStyle}" Padding="10,8">
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
+                <Button Grid.Column="0"
+                        Style="{StaticResource ToolbarButtonStyle}"
+                        Command="{x:Bind ViewModel.OpenHostsFolderCommand}"
+                        Height="32" HorizontalAlignment="Stretch" FontSize="12">
+                    <StackPanel Orientation="Horizontal" Spacing="7" HorizontalAlignment="Center">
+                        <FontIcon Glyph="&#xE838;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" />
+                        <TextBlock Text="Открыть в Проводнике" />
+                    </StackPanel>
+                </Button>
+
+                <Button Grid.Column="1"
+                        Style="{StaticResource ToolbarButtonStyle}"
+                        Command="{x:Bind ViewModel.CleanHostsDuplicatesCommand}"
+                        Height="32" HorizontalAlignment="Stretch" FontSize="12">
+                    <StackPanel Orientation="Horizontal" Spacing="7" HorizontalAlignment="Center">
+                        <FontIcon Glyph="&#xEA99;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" />
+                        <TextBlock Text="Очистить дубликаты" />
+                    </StackPanel>
+                </Button>
+
+                <Button Grid.Column="2"
+                        Style="{StaticResource ToolbarButtonStyle}"
+                        Command="{x:Bind ViewModel.ResetHostsDefaultCommand}"
+                        Height="32" HorizontalAlignment="Stretch" FontSize="12">
+                    <StackPanel Orientation="Horizontal" Spacing="7" HorizontalAlignment="Center">
+                        <FontIcon Glyph="&#xE7A7;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" />
+                        <TextBlock Text="Сброс на стандартный" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- 3. Status Banner -->
+        <InfoBar Grid.Row="2"
+                 IsOpen="{x:Bind ViewModel.IsHostsBannerOpen, Mode=TwoWay}"
+                 Severity="{x:Bind ViewModel.HostsBannerSeverity, Mode=OneWay}"
+                 Message="{x:Bind ViewModel.HostsBannerMessage, Mode=OneWay}"
+                 IsClosable="True" />
+
+        <!-- 4. Monospace Code Editor Filling Remaining Height -->
+        <Border Grid.Row="3" Style="{StaticResource FluentSurfaceCardStyle}" Padding="10">
+            <TextBox x:Name="HostsEditorBox"
+                     Text="{x:Bind ViewModel.HostsText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                     AcceptsReturn="True"
+                     TextWrapping="NoWrap"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                     FontFamily="{StaticResource AppMonospaceFont}"
+                     FontSize="12.5"
+                     Background="{ThemeResource CodeEditorSurfaceBrush}"
+                     BorderBrush="{ThemeResource FluentCardBorderBrush}"
+                     BorderThickness="1"
+                     CornerRadius="6"
+                     Padding="12,10"
+                     UseSystemFocusVisuals="False"
+                     VerticalAlignment="Stretch">
+                <TextBox.Resources>
+                    <Thickness x:Key="TextControlBorderThemeThickness">1</Thickness>
+                    <Thickness x:Key="TextControlBorderThemeThicknessFocused">1</Thickness>
+                    <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#26FFFFFF" />
+                    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#26FFFFFF" />
+                    <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#88141416" />
+                    <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#88141618" />
+                </TextBox.Resources>
+            </TextBox>
+        </Border>
+    </Grid>
+</Page>
